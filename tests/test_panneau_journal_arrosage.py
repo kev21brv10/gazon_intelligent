@@ -63,6 +63,7 @@ def _entree(jour: int = 17, debut: str = "09:00", fin: str | None = "09:44", **e
     e = {"started_at": f"2026-09-{jour:02d}T{debut}:00+02:00", "source": "auto_irrigation", "watering_cause": "hydrique",
          "total_mm": 3.2, "zones": [{"entity_id": "switch.z1", "duration_min": 21}, {"entity_id": "switch.z2", "duration_min": 21}]}
     if fin:
+        e["ended_at"] = f"2026-09-{jour:02d}T{fin}:00+02:00"
         e["recorded_at"] = f"2026-09-{jour:02d}T{fin}:00+02:00"
     return {**e, **extra}
 
@@ -88,19 +89,32 @@ class JourEtHeuresTests(unittest.TestCase):
         self.assertEqual(self._jour(debut="04:12", fin="04:13")[1], "4 h 12")
         self.assertEqual(self._jour(debut="04:12", fin="04:14")[1], "de 4 h 12 à 4 h 14")
 
-    def test_sans_debut_publie_on_lit_l_heure_de_fin_seule(self) -> None:
+    def test_sans_debut_publie_on_lit_l_heure_d_ecriture_seule(self) -> None:
         e = _entree()
         del e["started_at"]
         html = _journal(e)
         self.assertIn("<small>9 h 44</small>", html)
 
     def test_un_cycle_a_cheval_sur_deux_jours_ne_donne_que_son_debut(self) -> None:
-        e = _entree(jour=16, debut="23:50", fin=None, recorded_at="2026-09-17T00:20:00+02:00")
+        e = _entree(jour=16, debut="23:50", fin=None, ended_at="2026-09-17T00:20:00+02:00", recorded_at="2026-09-17T00:20:00+02:00")
         self.assertIn("<small>23 h 50</small>", _journal(e))
 
     def test_une_fin_le_lendemain_a_une_heure_plus_tardive_ne_donne_pas_de_plage(self) -> None:
         # Début le 16 à 9 h 00, fin le 17 à 10 h 00 : « de 9 h 00 à 10 h 00 » serait faux (25 h et non 1 h).
-        e = _entree(jour=16, debut="09:00", fin=None, recorded_at="2026-09-17T10:00:00+02:00")
+        e = _entree(jour=16, debut="09:00", fin=None, ended_at="2026-09-17T10:00:00+02:00", recorded_at="2026-09-17T10:00:00+02:00")
+        self.assertIn("<small>9 h 00</small>", _journal(e))
+
+    def test_la_fin_est_la_fermeture_reelle_pas_l_instant_d_ecriture(self) -> None:
+        # Vanne ouverte à la main, fermée à 9 h 44 min 50 s ; l'écriture dans l'historique vient 20 s plus tard.
+        e = _entree(debut="09:00", fin=None, ended_at="2026-09-17T09:44:50+02:00", recorded_at="2026-09-17T09:45:10+02:00")
+        self.assertIn("<small>de 9 h 00 à 9 h 44</small>", _journal(e))
+
+    def test_un_cycle_fini_juste_avant_minuit_garde_sa_plage_meme_ecrit_apres_minuit(self) -> None:
+        e = _entree(jour=16, debut="23:50", fin=None, ended_at="2026-09-16T23:59:30+02:00", recorded_at="2026-09-17T00:00:15+02:00")
+        self.assertIn("<small>de 23 h 50 à 23 h 59</small>", _journal(e))
+
+    def test_sans_fin_reelle_publiee_pas_de_plage_meme_avec_une_heure_d_ecriture(self) -> None:
+        e = _entree(debut="09:00", fin=None, recorded_at="2026-09-17T09:45:10+02:00")
         self.assertIn("<small>9 h 00</small>", _journal(e))
 
     def test_le_jour_se_lit_dans_le_fuseau_de_home_assistant_pas_en_utc(self) -> None:

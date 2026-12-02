@@ -14,7 +14,12 @@
   `watering_cause`, les zones et les minutes de l'entrée elle-même. La pastille « Graines » et les titres
   « du matin » de la maquette ne sont pas repris, faute de donnée qui les porte. Le jour se lit dans le
   fuseau de Home Assistant.
-- **Vérifié** : suite complète avec 3 385 tests sous pytest ; les nouvelles règles ont été éprouvées en
+- **La fin d'un arrosage est sa fermeture réelle** : le journal publié par l'intégration porte maintenant
+  `ended_at`, l'instant où la dernière vanne s'est fermée. L'heure d'écriture dans l'historique
+  (`recorded_at`) est plus tardive (délai de grâce de 15 s d'une vanne ouverte à la main, minuit parfois
+  dépassé) : l'afficher comme fin donnait « 9 h 45 » pour une fermeture à 9 h 44 min 50 s, ou faisait
+  perdre sa plage à un cycle fini juste avant minuit. Sans `ended_at` publié, seul le début est affiché.
+- **Vérifié** : suite complète avec 3 390 tests sous pytest ; les nouvelles règles ont été éprouvées en
   altérant le code pour constater que les tests échouent. Le rendu a été contrôlé dans Chrome, sur
   ordinateur et en format téléphone, clair et sombre ; le rendu dans l'application Home Assistant sur
   iPhone (WebKit) reste à confirmer.

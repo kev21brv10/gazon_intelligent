@@ -1160,7 +1160,10 @@ def _watering_history_entries(history: object, n: int = 7) -> list[dict[str, Any
             "started_at": item.get("started_at"),
             "source": item.get("source"),
         }
-        for key in ("watering_cause", "surface_mm", "total_mm", "zone_count"):
+        # `ended_at` : l'instant où la dernière vanne s'est RÉELLEMENT fermée. `recorded_at` est celui de
+        # l'écriture dans l'historique, plus tardif (délai de grâce de 15 s pour une vanne ouverte à la main,
+        # donc minuit passé pour un cycle fini juste avant) : un panneau qui affiche « de X à Y » lit ce bout-ci.
+        for key in ("watering_cause", "surface_mm", "total_mm", "zone_count", "ended_at"):
             if item.get(key) not in (None, ""):
                 entry[key] = item[key]
         zones = item.get("zones")
