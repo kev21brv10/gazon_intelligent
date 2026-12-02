@@ -1,5 +1,23 @@
 # Changelog
 
+## 1.0.0-rc.32
+
+- **Un trait par cycle sur la frise des 24 heures, comme la maquette** : sur la ligne « Arrosage » du
+  bandeau, chaque arrosage déjà fait aujourd'hui est marqué d'un trait sombre, du début à la fermeture
+  réelle de la dernière vanne. Il est cerclé d'un fin liseré clair, pour rester lisible quand l'arrosage
+  (fait à la main, par exemple) tombe hors de la fenêtre. Survoler un trait donne ses heures.
+- **Rien n'est deviné** : un trait vient d'une entrée de l'historique publié (`started_at`, `ended_at`).
+  Sans heure de début publiée, l'entrée n'est pas dessinée (l'instant d'écriture, `recorded_at`, n'est
+  jamais pris pour un début) ; sans heure de fin, le trait est un simple repère à l'heure du début. Le
+  jour se juge dans le fuseau de la maison, et un cycle qui passe minuit s'arrête au bord droit. Aucun
+  cycle à venir n'est dessiné : l'intégration n'en publie pas par cycle.
+- **Lisible sans la voir** : la description de la frise ajoute « N cycles d'arrosage faits aujourd'hui ».
+  Aucun fichier Python de l'intégration n'est modifié.
+- **Vérifié** : suite complète avec 3 430 tests sous pytest (13 nouveaux) ; 15 altérations du code ont
+  toutes été détectées par les tests. Le rendu a été contrôlé dans Chrome avec quatre cycles simulés, sur
+  ordinateur et en format téléphone ; le rendu dans l'application Home Assistant sur iPhone (WebKit) reste
+  à confirmer.
+
 ## 1.0.0-rc.31
 
 - **La pelouse est dans la barre du haut, comme la maquette** : la barre montre « Pelouse » entre le
