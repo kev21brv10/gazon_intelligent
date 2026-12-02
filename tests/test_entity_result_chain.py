@@ -1218,7 +1218,7 @@ class DecisionResultChainTests(unittest.TestCase):
         self.assertEqual(attrs["hydric_strategy"], "reporter")
 
     def test_lalerte_de_raccord_atteint_une_entite_ACTIVE_par_defaut(self) -> None:
-        """⚠️ PUBLIER SUR UNE ENTITÉ ÉTEINTE, C'EST NE PAS PUBLIER (revue Codex, PR #48).
+        """⚠️ PUBLIER SUR UNE ENTITÉ ÉTEINTE, C'EST NE PAS PUBLIER (revue, PR #48).
 
         La 0.74.0 câblait `sol_ecart_raccord_mm` sur la seule « Réserve utile actuelle », qui
         porte `_attr_entity_registry_enabled_default = False` : sur une installation neuve

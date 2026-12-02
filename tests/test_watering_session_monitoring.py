@@ -4134,7 +4134,7 @@ class CoordinatorMowerResolutionTests(unittest.TestCase):
         self.assertFalse(snapshot["mower_is_docked"])
 
     def test_une_tondeuse_qui_ne_dit_que_idle_ne_reste_pas_dehors_pour_toujours(self) -> None:
-        """⚠️ LE VERROU CIRCULAIRE (revue Codex, PR #48).
+        """⚠️ LE VERROU CIRCULAIRE (revue, PR #48).
 
         `mower_is_docked` dérive de la présence, `au_garage` en dérive, et une passe ne se
         ferme QUE si `au_garage`. Sur une machine dont `idle` est le seul état de repos, le
@@ -5135,7 +5135,7 @@ class TestStopIrrigation(unittest.IsolatedAsyncioTestCase):
     async def test_une_seule_sauvegarde_porte_la_session_effacee_et_l_eau(self) -> None:
         """D1 : ni session active sur disque avec son eau, ni session effacée sans son eau.
 
-        Premier correctif (Codex) : sauvegarder la session effacée PUIS écrire l'eau. Plus de
+        Premier correctif : sauvegarder la session effacée PUIS écrire l'eau. Plus de
         vannes rouvertes, mais un redémarrage entre les deux sauvegardes perdait l'arrêt. L'eau
         est désormais écrite par la sauvegarde même qui efface la session.
         """
@@ -9356,7 +9356,7 @@ class PluieMesureeTests(unittest.TestCase):
         self.assertAlmostEqual(sortie["pluie_mesuree_lame_mm"], 0.3, places=2)
 
     def test_la_lame_NE_MAIGRIT_PAS_pendant_le_delai_qu_elle_a_arme(self) -> None:
-        """⚠️ RELEVÉ PAR LA REVUE CODEX SUR LA PR #49 — le trou de ma fenêtre glissante.
+        """⚠️ RELEVÉ EN REVUE SUR LA PR #49 — le trou de ma fenêtre glissante.
 
         Elle se mesurait depuis CHAQUE goutte, alors que le ressuyage court depuis la DERNIÈRE.
         Une averse qui dure voyait donc son début expirer pendant que le délai tournait encore :
@@ -10615,7 +10615,7 @@ class PluieDuJourDepuisCumulTests(unittest.TestCase):
         self.assertGreater(sortie["pluie_gain_rejete_mm"], 0.0, "prémisse : le gain est rejeté")
 
     def test_le_total_derive_NE_PRIME_PAS_sans_reference(self) -> None:
-        """⚠️ RELEVÉ PAR LA REVUE CODEX SUR LA PR #49, et c'est un vrai trou.
+        """⚠️ RELEVÉ EN REVUE SUR LA PR #49, et c'est un vrai trou.
 
         Au tout premier cycle — installation neuve, ou état d'exécution persisté perdu — le
         compteur s'initialise sur la lecture courante et le total du jour vaut 0. Or depuis la

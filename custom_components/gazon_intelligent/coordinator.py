@@ -2309,7 +2309,7 @@ class GazonIntelligentCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             return 0.0
 
         # ⚠️ LA FENÊTRE SE MESURE DEPUIS LA DERNIÈRE GOUTTE, PAS DEPUIS CHAQUE GOUTTE — relevé
-        # par la revue Codex sur la PR #49, et c'est un vrai trou. Le ressuyage court à partir
+        # en revue de la PR #49, et c'est un vrai trou. Le ressuyage court à partir
         # de la dernière hausse ; une averse qui DURE voyait donc son début sortir de la fenêtre
         # pendant que le délai tournait encore. Exemple donné : 4 mm entre 12:00 et 14:00 → à
         # 16:00 la première moitié de l'averse a expiré, la lame retombe à ~2 mm, le délai
@@ -2397,7 +2397,7 @@ class GazonIntelligentCoordinator(DataUpdateCoordinator[dict[str, Any]]):
 
             pic = _to_float_or_none(suivi.get("pic"))
             # ⚠️ AUCUNE RÉFÉRENCE = AUCUN TOTAL, PAS UN TOTAL DE ZÉRO. Relevé par la revue
-            # Codex sur la PR #49. Au tout premier cycle — installation neuve, ou état
+            # (PR #49). Au tout premier cycle — installation neuve, ou état
             # d'exécution persisté perdu — le compteur s'initialise sur la lecture courante et
             # le total du jour vaut 0. Or `_resolve_precipitation_inputs` lui donne la PRIORITÉ
             # sur `capteur_pluie_24h` depuis la 0.79.0 : un zéro sans référence écrasait donc
@@ -2771,7 +2771,7 @@ class GazonIntelligentCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         ⚠️ Mémoire collante, et c'est le point : elle décide si le cliquet « passe ouverte »
         de la coordination a le droit de tenir. Une tondeuse qui ne dit que `idle` à sa station
         ne repassera jamais `dockee` ; sans ce drapeau, sa passe reste ouverte pour toujours
-        et l'arrosage ne repart plus jamais (signalé par la revue Codex sur la PR #48).
+        et l'arrosage ne repart plus jamais (signalé en revue de la PR #48).
 
         ⚠️ Le drapeau vit DANS le carnet de passes, pas à côté : `mower_passes` est déjà
         sérialisé et restauré en bloc. Une clé de plus au même endroit voyage toute seule,

@@ -3552,7 +3552,7 @@ class TestDepletionWateringModel(unittest.TestCase):
         # SECOND repli du pilotage par dépletion, distinct du test ci-dessus : ici la phase EST
         # Normal, mais le bilan sol interne ne fournit aucune réserve (`reserve_from_soil_ledger`
         # faux) — cas du tout premier cycle ou d'un ledger vide. Le pilotage doit alors retomber
-        # sur le modèle déficit (legacy), condition explicitement protégée par le CLAUDE.md.
+        # sur le modèle déficit (legacy), condition explicitement protégée par les règles du projet.
         # Ce test vivait dans tests/test_dose_policy.py, supprimé avec le sous-système `dose_policy`
         # (0.18.3) alors qu'il n'en testait rien : relogé ici pour ne pas perdre la couverture.
         snapshot = decision.build_decision_snapshot(

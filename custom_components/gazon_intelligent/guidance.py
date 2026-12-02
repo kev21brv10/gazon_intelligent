@@ -2711,7 +2711,7 @@ def _profile_for_normal(ctx: _WateringCtx) -> dict[str, Any]:
             # ⚠️ ARBITRAGE EN ATTENTE, PAS UN OUBLI. Basculer cette projection sur la mesure
             # rendrait la soif projetée ~30 % plus petite, donc le seuil MAD atteint plus tard,
             # donc l'arrosage déclenché plus tard : c'est un changement AGRONOMIQUE, et le
-            # CLAUDE.md du projet interdit de toucher à la dose ou au seuil MAD de
+            # règlement du projet interdit de toucher à la dose ou au seuil MAD de
             # `_profile_for_normal` sans raison agronomique explicite. À trancher explicitement.
             # Le biais actuel va dans le sens prudent (on projette plus de soif qu'il n'en
             # vient) — mais c'est la cause directe de la date de prochain arrosage qui recule.
