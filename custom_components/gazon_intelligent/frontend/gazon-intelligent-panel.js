@@ -3568,6 +3568,16 @@ dialog.dialogue::backdrop { background: rgba(10, 18, 12, .6); }
   .session .session-mm { grid-column: 3; grid-row: 1; }
 }
 
+/* La pelouse dans la barre : l'étiquette puis la liste (plusieurs pelouses) ou le nom seul (une). Masquée sur téléphone
+   quand il n'y en a qu'une : la barre y est trop étroite et le nom est déjà dans le bandeau. */
+.pelouse-barre { display: inline-flex; align-items: center; gap: 8px; flex: none; font-size: 13.5px; color: var(--gz-doux); }
+.pelouse-barre .choix-instance { max-width: min(36cqi, 320px); font-size: 14px; font-weight: 600; color: var(--gz-texte); }
+.pelouse-barre.unique b { font-weight: 600; font-size: 14px; color: var(--gz-texte); white-space: nowrap; max-width: min(36cqi, 320px); overflow: hidden; text-overflow: ellipsis; }
+:host([narrow]) .pelouse-barre > span { display: none; }
+/* Avec plusieurs pelouses, la liste ne doit pas pousser « Réglages » hors de la barre : 402 px = menu + liste + pages (cqi : la largeur de la PAGE, pas celle de la fenêtre : la barre latérale de Home Assistant en prend une partie). */
+:host([narrow]) .pelouse-barre .choix-instance { max-width: 28cqi; font-size: 13px; }
+:host([narrow]) .pelouse-barre.unique { display: none; }
+
 /* Échelle d'ensemble (voir ECHELLE_PANNEAU). La page, la fenêtre de dialogue (hors de la page, dans la
    couche supérieure), la barre « Enregistrer » et la confirmation sont réduites d'un même cran. */
 .page, .dialogue, .barre-enregistrer, .toast { zoom: ${ECHELLE_PANNEAU}; }
@@ -4109,13 +4119,31 @@ class GazonIntelligentPanel extends HTMLElement {
     cible?.focus({ preventScroll: true });
   }
 
-  _barreHtml() {
+  // La surface ENREGISTRÉE de la pelouse ouverte, ou null : jamais la valeur par défaut du registre (elle ferait croire
+  // à une surface que personne n'a saisie), ni un brouillon en cours de frappe.
+  _surfacePelouse() {
+    const m2 = Number(this._donnees?.valeurs?.surface_gazon_m2);
+    return Number.isFinite(m2) && m2 > 0 ? m2 : null;
+  }
+
+  // « Pelouse » dans la barre, comme la maquette : une liste quand il y en a plusieurs, le nom seul quand il n'y en a
+  // qu'une. Seule la pelouse ouverte a sa surface connue : elle est ajoutée à son nom.
+  _pelouseBarreHtml() {
     const instances = this._donnees?.instances || [];
-    const choix = instances.length > 1
-      ? `<select class="choix-instance" data-role="instance" aria-label="Quel gazon ?">
-          ${instances.map((i) => `<option value="${esc(i.entry_id)}" ${i.entry_id === this._donnees.entry_id ? "selected" : ""}>${esc(i.titre)}</option>`).join("")}
-        </select>`
-      : "";
+    if (!this._donnees || !instances.length) return "";
+    const surface = this._surfacePelouse();
+    const nom = (i) => `${i.titre}${i.entry_id === this._donnees.entry_id && surface !== null ? `, ${nombreFr(surface, 0)}\u00a0m²` : ""}`;
+    if (instances.length === 1) {
+      return `<div class="pelouse-barre unique"><span>Pelouse</span><b>${esc(nom(instances[0]))}</b></div>`;
+    }
+    return `<label class="pelouse-barre"><span>Pelouse</span>
+      <select class="choix-instance" data-role="instance" aria-label="Quel gazon ?">
+        ${instances.map((i) => `<option value="${esc(i.entry_id)}" ${i.entry_id === this._donnees.entry_id ? "selected" : ""}>${esc(nom(i))}</option>`).join("")}
+      </select></label>`;
+  }
+
+  _barreHtml() {
+    const choix = this._pelouseBarreHtml();
     const menu = this._narrow
       ? `<button class="bouton-rond" data-action="menu" aria-label="Ouvrir le menu"><ha-icon icon="mdi:menu"></ha-icon></button>`
       : "";
@@ -4125,8 +4153,8 @@ class GazonIntelligentPanel extends HTMLElement {
           <button data-vue="reglages" aria-current="${this._vue === "reglages" ? "page" : "false"}"><ha-icon icon="mdi:tune-variant"></ha-icon>Réglages</button>
         </nav>`
       : "";
-    const titre = this._donnees?.titre || "Gazon";
-    return `<header class="barre">${menu}<h1>${esc(titre)}</h1>${vues}${choix}</header>`;
+    // Le titre de la barre est celui du produit : le nom de la pelouse est dans le sélecteur, à côté.
+    return `<header class="barre">${menu}<h1>Gazon Intelligent</h1>${choix}${vues}</header>`;
   }
 
   _corpsHtml() {
