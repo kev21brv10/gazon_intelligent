@@ -1,5 +1,25 @@
 # Changelog
 
+## 1.0.0-rc.33
+
+- **Réglages › Arrosage s'ouvre sur « Ce que cela donne sur la journée », comme la maquette** : un bloc
+  vert montre, sur la frise des 24 heures, ce que donnent les trois heures du matin (ouverture, fin idéale,
+  fin acceptable). Il suit les curseurs en direct, brouillon compris. Ce sont des réglages, pas l'état
+  d'aujourd'hui : il n'affiche ni curseur « maintenant », ni cycles faits, ni séance en cours, et la
+  canicule ou un semis ne le modifient pas. Il n'existe que dans Arrosage.
+- **« Par défaut : X · Rétablir »** : chaque réglage dit toujours sa valeur par défaut ; « Rétablir » n'apparaît
+  que si la valeur a changé et que l'on peut la modifier. Cela remplace « Valeur conseillée » et « Revenir à X »
+  sur les curseurs et dans le tableau des mois, et l'introduction de la page nomme le bouton comme il
+  s'appelle. « Tout remettre comme conseillé » (par famille) ne change pas.
+- **La recherche des réglages s'affiche dans la page** : les résultats remplacent la famille ouverte, sous
+  « N résultats », sans en cacher aucun (la limite de 8 est supprimée) ; à zéro, la page propose un mot plus
+  court. Le champ garde le curseur pendant la frappe, et la famille reste dans la page, masquée, pour que les
+  modifications en attente et les sections ouvertes survivent. La liste déroulante sous le champ disparaît.
+- **Vérifié** : suite complète avec 3 453 tests sous pytest (21 nouveaux, 1 réécrit) ; 21 altérations du code
+  ont toutes été détectées par les tests. Le rendu a été contrôlé dans Chrome, sur ordinateur et en format
+  téléphone ; le rendu dans l'application Home Assistant sur iPhone (WebKit) reste à confirmer. Aucun
+  fichier Python de l'intégration n'est modifié.
+
 ## 1.0.0-rc.32
 
 - **Un trait par cycle sur la frise des 24 heures, comme la maquette** : sur la ligne « Arrosage » du
