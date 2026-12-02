@@ -160,6 +160,34 @@ class RubanJourTests(unittest.TestCase):
                 (html,) = _rendre([{"minute": minute}])
                 self.assertIn(f'<div class="{classe}" style="left:', html)
 
+    # ── Canicule : pas de fenêtre du matin dessinée ──
+
+    def test_en_canicule_aucune_fenetre_du_matin_et_la_legende_dit_la_survie(self) -> None:
+        (html,) = _rendre([{"attrs": {"assistant": {"survie_canicule_active": True, "moment": "soir"}}}])
+        self.assertNotIn("b-eau", html)
+        self.assertIn("arrosage de survie : ce soir", html)
+        self.assertNotIn("fenêtre du matin", html)
+        self.assertNotIn("3 h 45", html)
+        self.assertIn("Arrosage : arrosage de survie : ce soir.", html)
+
+    def test_en_canicule_sans_moment_la_legende_ne_dit_que_la_survie(self) -> None:
+        (html,) = _rendre([{"attrs": {"assistant": {"survie_canicule_active": True}}}])
+        self.assertNotIn("b-eau", html)
+        self.assertIn(">arrosage de survie</span>", html)
+
+    def test_en_canicule_pendant_un_arrosage_la_legende_reste_en_cours(self) -> None:
+        (html,) = _rendre([{"attrs": {"assistant": {"survie_canicule_active": True, "moment": "soir"}}, "enCours": True}])
+        self.assertIn(">en cours</span>", html)
+        self.assertIn("b-live", html)
+        self.assertNotIn("b-eau", html)
+
+    def test_hors_canicule_la_fenetre_du_matin_est_dessinee_comme_avant(self) -> None:
+        for attrs in ({}, {"assistant": {"survie_canicule_active": False, "moment": "soir"}}):
+            with self.subTest(attrs=attrs):
+                (html,) = _rendre([{"attrs": attrs}])
+                self.assertIn("b-eau", html)
+                self.assertIn("fenêtre du matin, de 3 h 45 à 10 h 00", html)
+
     # ── La courbe de température (prévisions horaires d'aujourd'hui) ──
 
     @staticmethod

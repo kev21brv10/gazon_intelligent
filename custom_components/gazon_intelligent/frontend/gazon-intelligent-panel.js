@@ -3433,6 +3433,8 @@ dialog.dialogue::backdrop { background: rgba(10, 18, 12, .6); }
 .ruban-jour .t-etiquette.bas { top: 40px; }
 .ruban-jour .t-etiquette.haut { top: 12px; }
 
+.en-ce-moment .badge-canicule { display: inline-block; margin-left: 8px; padding: 2px 9px; border-radius: 999px; background: var(--gz-craie); color: #8a1f13; font-size: 12.5px; font-weight: 600; line-height: 1.3; vertical-align: 1px; }
+
 /* Les quatre repères du bandeau « En ce moment ». */
 .faits-jour { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 18px 0; margin: 20px 0 4px; }
 .fait-jour { padding: 0 14px 0 16px; border-left: 1.5px dashed rgba(244, 247, 238, .5); min-width: 0; }
@@ -5448,15 +5450,17 @@ class GazonIntelligentPanel extends HTMLElement {
     const puces = [];
     const moment = String(a("moment") || "");
     const mm = nombreOuNul(a("quantity_mm"));
-    if (!enCours && moment && moment !== "attendre" && moment !== "none") {
+    const survieDite = Boolean(this._survieBandeau());
+    if (!enCours && !survieDite && moment && moment !== "attendre" && moment !== "none") {
       puces.push(`<span class="puce"><ha-icon icon="mdi:clock-outline"></ha-icon>${esc(majuscule(MOMENTS[moment] || moment.replace(/_/g, " ")))}</span>`);
     }
-    if (!enCours && mm !== null && mm > 0) puces.push(`<span class="puce"><ha-icon icon="mdi:water"></ha-icon>${esc(mmFr(mm))}</span>`);
+    if (!enCours && !survieDite && mm !== null && mm > 0) puces.push(`<span class="puce"><ha-icon icon="mdi:water"></ha-icon>${esc(mmFr(mm))}</span>`);
     // Le mode, l'eau, la fenêtre et l'arrosage automatique sont les quatre repères du dessous : les chips
     // ne gardent que ce qu'ils ne disent pas (tonte, besoin du mode, jours restants).
     puces.push(...this._pucesProgrammeGraines(c, true));
     puces.push(...this._pucesProgrammeMode(c));
-    const sur = ["En ce moment", this._donnees?.sous_titre].filter(Boolean).map(esc).join(" · ");
+    const sur = ["En ce moment", this._donnees?.sous_titre].filter(Boolean).map(esc).join(" · ")
+      + (canicule ? ` <span class="badge-canicule">Canicule</span>` : "");
     return `<section class="en-ce-moment ${ton}">
       <div class="maintenant-principal">
         <div class="maintenant-icone"><ha-icon icon="${icone}"></ha-icon></div>
@@ -5490,6 +5494,22 @@ class GazonIntelligentPanel extends HTMLElement {
       <p><b>Capteurs : ${esc(reponds)} sur ${esc(lectures.length)} répondent.</b> Les autres ne répondent pas pour le moment.</p>
       <ul>${lectures.map(({ s, lecture }) => `<li class="${lecture.statut !== "ok" ? "att" : ""}"><ha-icon icon="${lecture.statut !== "ok" ? "mdi:pause-circle-outline" : "mdi:check"}"></ha-icon>${esc(s.titre || s.nom || s.cle)}</li>`).join("")}</ul>
     </div>`;
+  }
+
+  // Canicule = arrosage de SURVIE signalé par l'intégration (pas le score composite de chaleur). L'intégration ne publie
+  // alors ni fenêtre ni heure : seulement le MOMENT (« ce soir ») et la quantité. La fenêtre du matin des réglages
+  // n'est plus celle qui compte, le bandeau ne la donne donc plus comme si elle l'était.
+  _canicule() {
+    return this._a("assistant", "survie_canicule_active") === true;
+  }
+
+  // Ce que le bandeau sait de l'arrosage de survie : {moment, mm}, ou null hors canicule ou sans rien à dire.
+  _survieBandeau() {
+    if (!this._canicule()) return null;
+    const brut = String(this._a("assistant", "moment") || "");
+    const moment = brut && !["attendre", "none"].includes(brut) ? majuscule(MOMENTS[brut] || brut.replace(/_/g, " ")) : "";
+    const mm = nombreOuNul(this._a("assistant", "quantity_mm"));
+    return moment || (mm !== null && mm > 0) ? { moment, mm: mm !== null && mm > 0 ? mm : null } : null;
   }
 
   // La fenêtre d'arrosage d'aujourd'hui : le programme des graines pendant un semis, la fenêtre du matin sinon.
@@ -5529,13 +5549,19 @@ class GazonIntelligentPanel extends HTMLElement {
         faits.push({ nom: "Réserve du sol", valeur: ratio !== null ? `${Math.round(ratio * 100)} %` : esc(mmFr(mm)), sous: mm !== null ? esc(`${mmFr(mm)} sur ${mmFr(utile)}`) : "", repere: "reserve" });
       }
     }
+    const canicule = this._canicule();
+    const survie = this._survieBandeau();
+    if (survie) {
+      faits.push({ nom: "Arrosage de survie", valeur: esc(survie.moment || mmFr(survie.mm)), sous: esc(survie.moment && survie.mm !== null ? mmFr(survie.mm) : ""), repere: "survie" });
+    }
     const fenetres = this._fenetresArrosage(c);
     // Pendant les graines, la fenêtre EFFECTIVE (raccourcie par la météo) est celle que l'intégration publie
     // (`watering_window_display`) : la fenêtre des réglages n'est que le repli quand elle manque.
     const publiee = graines ? this._fenetreFr(this._a("fenetre_optimale", "watering_window_display")).replace(" → ", " à ") : "";
     const f = fenetres?.segments || [];
     const texteFenetre = publiee || (f.length ? `${heureFr(f[0].debut)} à ${heureFr(f[f.length - 1].fin)}` : "");
-    if (texteFenetre) {
+    // En canicule, la fenêtre du matin n'est pas celle d'aujourd'hui : on ne la donne pas.
+    if (texteFenetre && !canicule) {
       const faits_ = suivi && suivi.faits !== null ? `${suivi.faits === 0 ? "Aucun" : nombreFr(suivi.faits, 0)} cycle${suivi.faits > 1 ? "s" : ""} fait${suivi.faits > 1 ? "s" : ""} aujourd'hui` : "";
       faits.push({ nom: "Fenêtre d'arrosage", valeur: esc(texteFenetre), sous: esc(faits_ || (graines ? "Fenêtre des graines" : "Fenêtre du matin")), repere: "fenetre" });
     }
@@ -5590,7 +5616,11 @@ class GazonIntelligentPanel extends HTMLElement {
       .map((s) => ({ ...s, fort: forts.includes(s.classe) }));
 
     // Arrosage : le programme des graines pendant un semis, la fenêtre du matin sinon.
-    const { graines, segments: arrosage } = this._fenetresArrosage(c);
+    const { graines, segments: fenetresReglees } = this._fenetresArrosage(c);
+    const survie = this._survieBandeau();
+    const canicule = this._canicule();
+    // En canicule, les fenêtres des réglages ne sont pas celles d'aujourd'hui (l'intégration ne publie que le moment).
+    const arrosage = canicule ? [] : fenetresReglees;
     const enCours = this._arrosageEnCours();
     let vivante = "";
     if (enCours) {
@@ -5598,7 +5628,7 @@ class GazonIntelligentPanel extends HTMLElement {
       const t0 = debutUtc && !Number.isNaN(Date.parse(debutUtc)) ? partiesLocales(new Date(debutUtc), this._fuseau()).minute : minute - 5;
       vivante = bande(Math.min(t0, minute), Math.max(minute, t0 + 3), "b-live");
     }
-    const legendeArrosage = enCours ? "en cours" : arrosage.length
+    const legendeArrosage = enCours ? "en cours" : canicule ? `arrosage de survie${survie?.moment ? ` : ${minuscule(survie.moment)}` : ""}` : arrosage.length
       ? `${graines ? "fenêtre des graines" : "fenêtre du matin"}, de ${heureFr(arrosage[0].debut)} à ${heureFr(arrosage[arrosage.length - 1].fin)}`
       : "aucune fenêtre";
 

@@ -106,6 +106,38 @@ class TitreSansDonneeTests(unittest.TestCase):
 
 
 @unittest.skipUnless(NODE, "Node n'est pas installé")
+class CaniculeDuBandeauTests(unittest.TestCase):
+    """Canicule : badge, et le moment de l'arrosage de survie dit UNE fois (repère), pas deux (repère et pastille)."""
+
+    @staticmethod
+    def _bandeau(**attributs) -> str:
+        (html,) = _rendre([{"assistant": {"state": "arrosage", "attributes": {"action": "arrosage", "status": "autorise", "moment": "soir",
+                                                                              "quantity_mm": 3, **attributs}}}])
+        return html
+
+    def test_le_badge_canicule_est_a_cote_du_titre_de_contexte(self) -> None:
+        html = self._bandeau(survie_canicule_active=True)
+        self.assertIn('<span class="badge-canicule">Canicule</span>', html)
+        self.assertLess(html.index("En ce moment"), html.index("badge-canicule"))
+
+    def test_hors_canicule_pas_de_badge(self) -> None:
+        self.assertNotIn("badge-canicule", self._bandeau())
+        self.assertNotIn("badge-canicule", self._bandeau(survie_canicule_active=False))
+
+    def test_en_canicule_le_moment_et_la_quantite_ne_sont_pas_dits_deux_fois(self) -> None:
+        html = self._bandeau(survie_canicule_active=True)
+        self.assertIn('data-repere="survie"', html)
+        self.assertEqual(html.count("Ce soir"), 1)
+        self.assertNotIn('class="puce"', html)
+
+    def test_hors_canicule_les_pastilles_du_moment_et_de_la_quantite_restent(self) -> None:
+        html = self._bandeau()
+        self.assertEqual(html.count('class="puce"'), 2)
+        self.assertIn("Ce soir", html)
+        self.assertNotIn('data-repere="survie"', html)
+
+
+@unittest.skipUnless(NODE, "Node n'est pas installé")
 class CapteursEnAttenteTests(unittest.TestCase):
     ETATS = {
         "sensor.a": {"state": "12.5", "attributes": {}},
