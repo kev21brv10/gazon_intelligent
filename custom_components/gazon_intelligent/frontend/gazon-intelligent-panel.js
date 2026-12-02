@@ -3477,6 +3477,71 @@ dialog.dialogue::backdrop { background: rgba(10, 18, 12, .6); }
 .prochain-lignes dd { margin: 0; font-weight: 600; text-align: right; font-variant-numeric: tabular-nums; }
 .prochain-note { margin: 10px 0 0; font-size: 13.5px; color: var(--gz-doux); }
 
+/* ══ Page Réglages, d'après la maquette ═════════════════════════════════════════════════════
+   En-tête (grand titre + recherche), liste des familles à gauche avec leur nombre de réglages, famille ouverte à
+   droite, sections à plat, et — sur page large — chaque réglage en deux colonnes : la question à gauche, la valeur
+   en grand, le curseur et la valeur conseillée à droite. Sur page étroite, la liste redevient la barre défilante
+   d'avant et les réglages restent empilés. */
+.reg-haut { display: flex; flex-wrap: wrap; gap: 14px 28px; align-items: flex-end; justify-content: space-between; }
+.reg-titre { margin: 0; font-family: var(--gz-police-aff); font-size: clamp(38px, 6cqi, 58px); font-weight: 600; line-height: .95; }
+.reg-titre .reg-pelouse { font-family: inherit; font-size: 15px; font-weight: 500; color: var(--gz-doux); margin-left: 10px; letter-spacing: 0; vertical-align: 6px; }
+.reg-haut .recherche-reglages { flex: 0 1 400px; min-width: min(100%, 300px); border: 1.5px solid var(--gz-trait-fort); border-radius: 12px; background: var(--gz-carte); }
+.intro-reglages p { margin: 0; color: var(--gz-doux); font-size: 14.5px; line-height: 1.5; max-width: 66ch; }
+.intro-reglages .puces { margin-top: 10px; }
+.reg-grille { display: grid; grid-template-columns: minmax(0, 1fr); gap: 20px; align-items: start; }
+.reg-contenu { min-width: 0; display: flex; flex-direction: column; gap: 16px; }
+.reg-groupe-titre { margin: 0; font-family: var(--gz-police-aff); font-size: 32px; font-weight: 600; line-height: 1.05; }
+.reg-n { margin-left: auto; font-size: 12.5px; font-weight: 500; opacity: .75; font-variant-numeric: tabular-nums; }
+.reg-rail .onglet .compteur + .reg-n { margin-left: 8px; }
+
+/* Sections à plat : le titre de la section, puis ses réglages séparés par un trait pointillé. */
+.reg-contenu .programme-reglages { grid-template-columns: minmax(0, 1fr); gap: 0; }
+.reg-contenu .programme-groupe { border: none; border-radius: 0; background: none; overflow: visible; border-top: 1.5px dashed var(--gz-trait-fort); }
+.reg-contenu .programme-reglages > .programme-groupe:first-child { border-top: none; }
+.reg-contenu .programme-groupe > summary { grid-template-columns: minmax(0, 1fr) auto; padding: 18px 2px 8px; background: none; }
+.reg-contenu .programme-groupe > summary:hover, .reg-contenu .programme-groupe[open] > summary { background: none; }
+.reg-contenu .programme-groupe > summary .garage-scenario-icone { display: none; }
+.reg-contenu .programme-groupe > summary .garage-scenario-texte b { font-family: var(--gz-police-aff); font-size: 22px; font-weight: 600; letter-spacing: .01em; }
+.reg-contenu .programme-groupe > summary .garage-scenario-texte small { font-size: 14px; }
+.reg-contenu .programme-groupe > .dessin, .reg-contenu .programme-groupe > .lignes,
+.reg-contenu .reglage-groupe-corps > .dessin, .reg-contenu .reglage-groupe-corps > .lignes { border-top: none; }
+.reg-contenu .ligne { border-top: 1.5px dashed var(--gz-trait-fort); }
+.reg-contenu .lignes > .ligne:first-child, .reg-contenu .programme-groupe .lignes > .ligne:first-child { border-top: none; }
+
+@container page (min-width: 900px) {
+  .reg-grille { grid-template-columns: 270px minmax(0, 1fr); gap: 34px; }
+  .reg-rail { display: grid; gap: 2px; overflow: visible; position: sticky; top: calc(var(--header-height, 56px) + 12px);
+    margin: 0; padding: 0; background: none; border-bottom: none; scroll-snap-type: none; }
+  .reg-rail .onglet { width: 100%; justify-content: flex-start; gap: 12px; padding: 11px 14px; border: none; border-radius: 12px; margin: 0; font-weight: 500; }
+  .reg-rail .onglet:hover { background: var(--gz-accent-doux); color: var(--gz-texte); }
+  .reg-rail .onglet[aria-selected="true"] { background: var(--gz-texte); color: var(--gz-carte); }
+  .reg-rail .onglet[aria-selected="true"] .reg-n { opacity: .8; }
+}
+
+/* Un réglage à curseur ou à bascule, en deux colonnes sur page large. */
+@container page (min-width: 1000px) {
+  .reg-contenu .ligne:has(> .reglette), .reg-contenu .ligne:has(> .ligne-tete > .bascule) {
+    display: grid; grid-template-columns: minmax(0, 1fr) minmax(250px, 340px); column-gap: 28px; row-gap: 2px; align-items: center; padding: 18px 20px;
+  }
+  .reg-contenu .ligne:has(> .reglette) > .ligne-tete, .reg-contenu .ligne:has(> .ligne-tete > .bascule) > .ligne-tete { display: contents; }
+  .reg-contenu .ligne:has(> .reglette) .ligne-icone, .reg-contenu .ligne:has(> .ligne-tete > .bascule) .ligne-icone { display: none; }
+  .reg-contenu .ligne:has(> .reglette) .ligne-textes, .reg-contenu .ligne:has(> .ligne-tete > .bascule) .ligne-textes { grid-column: 1; grid-row: 1 / span 3; }
+  .reg-contenu .ligne:has(> .reglette) .ligne-textes h4 { font-size: 17px; }
+  .reg-contenu .ligne:has(> .reglette) .bulle-haut {
+    display: block; grid-column: 2; grid-row: 1; justify-self: start; min-width: 0; padding: 0; background: none;
+    font-family: var(--gz-police-aff); font-size: 32px; font-weight: 600; line-height: 1.05; text-align: left;
+  }
+  .reg-contenu .ligne.change:has(> .reglette) .bulle-haut { color: #b45309; background: none; }
+  :host([sombre]) .reg-contenu .ligne.change:has(> .reglette) .bulle-haut { color: #fcd34d; }
+  .reg-contenu .ligne:has(> .reglette) > .reglette { grid-column: 2; grid-row: 2; margin-top: 0; }
+  .reg-contenu .ligne:has(> .reglette) > .reglette > .bulle-bas { display: none; }
+  .reg-contenu .ligne:has(> .reglette) > .ligne-pied { grid-column: 2; grid-row: 3; margin: 0 50px; }
+  .reg-contenu .ligne:has(> .ligne-tete > .bascule) .bascule { grid-column: 2; grid-row: 1; justify-self: start; }
+  .reg-contenu .ligne:has(> .ligne-tete > .bascule) > .etat-bascule { grid-column: 2; grid-row: 2; margin: 4px 0 0; }
+  .reg-contenu .ligne:has(> .reglette) > .avertissement-reglage, .reg-contenu .ligne:has(> .reglette) > .erreur,
+  .reg-contenu .ligne:has(> .ligne-tete > .bascule) > .avertissement-reglage { grid-column: 1 / -1; grid-row: auto; margin-left: 0; }
+}
+
 /* Échelle d'ensemble (voir ECHELLE_PANNEAU). La page, la fenêtre de dialogue (hors de la page, dans la
    couche supérieure), la barre « Enregistrer » et la confirmation sont réduites d'un même cran. */
 .page, .dialogue, .barre-enregistrer, .toast { zoom: ${ECHELLE_PANNEAU}; }
@@ -4061,19 +4126,44 @@ class GazonIntelligentPanel extends HTMLElement {
     if (!groupes.some((g) => g.cle === ONGLET_INSTALLATION.cle)) groupes.push(ONGLET_INSTALLATION);
     if (!groupes.some((g) => g.cle === ONGLET_ENTITES.cle)) groupes.push(ONGLET_ENTITES);
     const courant = groupes.find((g) => g.cle === this._onglet) || groupes[0];
+    // Comme la maquette : un grand titre et la recherche en haut ; à gauche la liste des familles avec leur nombre
+    // de réglages (en barre défilante sur un écran étroit), à droite la famille ouverte. Le « profil du gazon »
+    // n'ajuste que la hauteur, le rythme et la pluie : il suit donc Tonte et Arrosage, pas toutes les familles.
+    const pelouse = this._donnees?.titre ? ` <small class="reg-pelouse">${esc(this._donnees.titre)}</small>` : "";
+    const profil = ["tonte", "arrosage"].includes(courant.cle) ? this._profilGazonHtml() : "";
     return `
+      <header class="reg-haut">
+        <h1 class="reg-titre">Réglages${pelouse}</h1>
+        ${this._rechercheReglagesHtml()}
+      </header>
       ${this._introReglagesHtml()}
       ${this._estAdmin() ? "" : `<div class="lecture-seule">Seul un administrateur de Home Assistant peut modifier ces réglages. La consultation reste disponible.</div>`}
-      ${this._rechercheReglagesHtml()}
-      ${this._profilGazonHtml()}
-      <nav class="onglets" role="tablist" aria-label="Familles de réglages">
-        ${groupes.map((g) => this._ongletHtml(g, g.cle === courant.cle)).join("")}
-      </nav>
-      <div role="tabpanel" aria-label="${esc(courant.titre)}" style="display:flex;flex-direction:column;gap:16px">
-        ${courant.cle === ONGLET_INSTALLATION.cle ? this._installationHtml()
-          : courant.cle === ONGLET_ENTITES.cle ? this._entitesHtml()
-          : this._groupeHtml(courant)}
+      <div class="reg-grille">
+        <nav class="onglets reg-rail" role="tablist" aria-label="Familles de réglages">
+          ${groupes.map((g) => this._ongletHtml(g, g.cle === courant.cle)).join("")}
+        </nav>
+        <div class="reg-contenu" role="tabpanel" aria-label="${esc(courant.titre)}">
+          <h2 class="reg-groupe-titre">${esc(courant.titre)}</h2>
+          ${profil}
+          <div style="display:flex;flex-direction:column;gap:16px">
+            ${courant.cle === ONGLET_INSTALLATION.cle ? this._installationHtml()
+              : courant.cle === ONGLET_ENTITES.cle ? this._entitesHtml()
+              : this._groupeHtml(courant)}
+          </div>
+        </div>
       </div>`;
+  }
+
+  // Combien de réglages une famille réunit (la liste de gauche l'affiche). Semis et Sursemis comptent aussi les
+  // réglages « graines » qu'ils partagent ; Entités ne liste pas de réglages du registre : pas de nombre.
+  _nombreReglagesDuGroupe(g) {
+    const cles = new Set(this._registre.reglages.filter((r) => r.groupe === g.cle).map((r) => r.cle));
+    if (["semis", "sursemis"].includes(g.cle)) {
+      for (const cle of [...(DISPOSITION.graines || []), ...(DISPOSITION[g.cle] || [])].flatMap((s) => s.cles)) {
+        if (this._reglage(cle)) cles.add(cle);
+      }
+    }
+    return cles.size;
   }
 
   // Figé tant que `_donnees` ne change pas (chargement, changement de pelouse, sauvegarde) :
@@ -4099,15 +4189,8 @@ class GazonIntelligentPanel extends HTMLElement {
     if (c.soleil) puces.push(`<span class="puce"><ha-icon icon="mdi:weather-sunny"></ha-icon>Soleil <b>${heureFr(c.soleil.lever)} → ${heureFr(c.soleil.coucher)}</b></span>`);
     const perso = this._registre.reglages.filter((r) => !egal(this._enregistree(r.cle), r.defaut)).length;
     puces.push(`<span class="puce"><ha-icon icon="mdi:tune-variant"></ha-icon>${perso === 0 ? "Tout est sur les valeurs conseillées" : `<b>${perso}</b> réglage${perso > 1 ? "s" : ""} personnalisé${perso > 1 ? "s" : ""}`}</span>`);
-    const titre = this._donnees.titre
-      ? `<span class="accueil-titre-integration"> · ${esc(this._donnees.titre)}</span>`
-      : "";
-    return `<section class="accueil intro-reglages">
-      <div class="accueil-icone"><ha-icon icon="mdi:sprout"></ha-icon></div>
-      <div>
-        <h2>Réglages du gazon${titre}</h2>
-        <p>Chaque réglage répond à une question. Déplacer le curseur permet de voir le résultat avant d'utiliser « Enregistrer ». Le bouton « Revenir » restaure la valeur conseillée.</p>
-      </div>
+    return `<section class="intro-reglages">
+      <p>Chaque réglage répond à une question. Déplacer le curseur permet de voir le résultat avant d'utiliser « Enregistrer ». Le bouton « Revenir » restaure la valeur conseillée.</p>
       <div class="puces">${puces.join("")}</div>
     </section>`;
   }
@@ -4222,8 +4305,9 @@ class GazonIntelligentPanel extends HTMLElement {
         ? alertesEntites + (this._brouillonPompe !== undefined ? 1 : 0)
           + (this._brouillonGarageTondeuse !== undefined ? 1 : 0)
       : Object.keys(this._brouillon).filter((cle) => groupesReglages.includes(this._reglage(cle)?.groupe)).length;
+    const total = g.cle === ONGLET_ENTITES.cle ? 0 : this._nombreReglagesDuGroupe(g);
     return `<button class="onglet" role="tab" data-onglet="${esc(g.cle)}" aria-selected="${actif}">
-      <ha-icon icon="${esc(g.icone)}"></ha-icon>${esc(g.titre)}${n ? `<span class="compteur" aria-label="${n} à enregistrer">${n}</span>` : ""}
+      <ha-icon icon="${esc(g.icone)}"></ha-icon>${esc(g.titre)}${n ? `<span class="compteur" aria-label="${n} à enregistrer">${n}</span>` : ""}${total ? `<span class="reg-n" aria-label="${total} réglage${total > 1 ? "s" : ""}">${total}</span>` : ""}
     </button>`;
   }
 
