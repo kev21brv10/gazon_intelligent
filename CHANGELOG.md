@@ -19,6 +19,12 @@
 - **Bandeau « En ce moment »** : quatre repères (mode du gazon, cycle des graines ou réserve du sol,
   fenêtre d'arrosage, arrosage automatique). L'interrupteur ouvre la fenêtre de confirmation existante ;
   un repère sans valeur publiée n'est pas dessiné.
+- **Canicule et graines dans le bandeau** : pendant la canicule, la fenêtre du matin n'est plus
+  donnée comme celle d'aujourd'hui (l'intégration ne publie alors que le moment et la quantité de
+  l'arrosage de survie) : un repère « Arrosage de survie » (ce soir, 3 mm) la remplace, le ruban ne
+  dessine plus de fenêtre du matin, et un badge « Canicule » accompagne le titre. Pendant un semis,
+  le repère « Fenêtre d'arrosage » donne la fenêtre effective publiée par l'intégration (raccourcie
+  par la météo), celle des réglages ne servant que de repli.
 - **Ruban de la journée** : une courbe de température passe sous la barre du soleil, d'après les
   prévisions horaires d'aujourd'hui. Elle n'apparaît qu'à partir de trois températures et commence à la
   première heure connue ; rien n'est reconstitué.
@@ -30,7 +36,7 @@
   (fichiers WOFF2 en base64, empreintes vérifiées par un test, licence SIL OFL 1.1 dans
   `frontend/OFL-barlow.txt`, aucun chargement depuis un site tiers). Le fichier du panneau passe de 640 Ko
   à 730 Ko.
-- **Vérifié** : suite complète avec 3 300 tests sous pytest ; les nouvelles règles ont été éprouvées en
+- **Vérifié** : suite complète avec 3 319 tests sous pytest ; les nouvelles règles ont été éprouvées en
   altérant le code pour constater que les tests échouent. Le rendu a été contrôlé sur ordinateur et en
   format téléphone (402 × 874 px) dans Chrome ; le rendu dans l'application Home Assistant sur iPhone
   (WebKit : zoom CSS, unités de conteneur, police embarquée) reste à confirmer.

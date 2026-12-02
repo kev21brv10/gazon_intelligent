@@ -142,6 +142,54 @@ class ReperesDuBandeauTests(unittest.TestCase):
         attrs = {"fenetre_optimale": {"watering_window_display": "08:30 - 14:00"}}
         self.assertEqual(_texte(_un(quoi="reperes", attrs=attrs), "fenetre"), "Fenêtre d'arrosage 3 h 45 à 10 h 00 Fenêtre du matin")
 
+    # ── Canicule : l'arrosage de survie remplace la fenêtre du matin ──
+
+    CANICULE = {"survie_canicule_active": True, "moment": "soir", "quantity_mm": 3}
+
+    def _canicule(self, **assistant) -> str:
+        return _un(quoi="reperes", auto=True, attrs={"assistant": {**self.CANICULE, **assistant},
+                                                     "etat_hydrique": {"reserve_available_ratio": 0.33, "reserve_actuelle_mm": 4},
+                                                     "reserve": {"reserve_utile_mm": 12}})
+
+    def test_en_canicule_la_survie_remplace_la_fenetre_du_matin(self) -> None:
+        html = self._canicule()
+        self.assertEqual(_texte(html, "survie"), "Arrosage de survie Ce soir 3 mm")
+        self.assertNotIn('data-repere="fenetre"', html)
+        self.assertNotIn("3 h 45", html)
+        self.assertIn('data-repere="reserve"', html, "la réserve basse reste dite")
+
+    def test_en_canicule_le_moment_seul_ou_la_quantite_seule_suffisent(self) -> None:
+        self.assertEqual(_texte(self._canicule(quantity_mm=None), "survie"), "Arrosage de survie Ce soir")
+        self.assertEqual(_texte(self._canicule(moment=None), "survie"), "Arrosage de survie 3 mm")
+
+    def test_en_canicule_sans_moment_ni_quantite_ni_survie_ni_fenetre(self) -> None:
+        html = self._canicule(moment=None, quantity_mm=None)
+        self.assertNotIn('data-repere="survie"', html)
+        self.assertNotIn('data-repere="fenetre"', html)
+
+    def test_un_moment_attendre_ou_none_n_est_pas_un_moment_de_survie(self) -> None:
+        for moment in ("attendre", "none"):
+            with self.subTest(moment=moment):
+                self.assertNotIn("Ce soir", self._canicule(moment=moment, quantity_mm=None))
+                self.assertNotIn('data-repere="survie"', self._canicule(moment=moment, quantity_mm=None))
+
+    def test_hors_canicule_la_fenetre_du_matin_reste_et_la_survie_n_apparait_pas(self) -> None:
+        for assistant in ({"moment": "soir", "quantity_mm": 3}, {**self.CANICULE, "survie_canicule_active": False}):
+            with self.subTest(assistant=assistant):
+                html = _un(quoi="reperes", auto=True, attrs={"assistant": assistant})
+                self.assertNotIn('data-repere="survie"', html)
+                self.assertEqual(_texte(html, "fenetre"), "Fenêtre d'arrosage 3 h 45 à 10 h 00 Fenêtre du matin")
+
+    def test_en_canicule_pendant_un_sursemis_aussi(self) -> None:
+        attrs = {**GRAINES, "assistant": self.CANICULE}
+        html = _un(quoi="reperes", mode="Sursemis", semis=SEMIS, attrs=attrs)
+        self.assertEqual(_texte(html, "survie"), "Arrosage de survie Ce soir 3 mm")
+        self.assertNotIn('data-repere="fenetre"', html)
+
+    def test_un_moment_inconnu_n_entre_jamais_en_html_brut(self) -> None:
+        (html,) = _rendre([{"quoi": "reperes", "auto": True, "attrs": {"assistant": {"survie_canicule_active": True, "moment": "<img src=x>"}}}], brut=True)
+        self.assertNotIn("<img", html)
+
     def test_le_compte_des_cycles_faits_s_accorde(self) -> None:
         for faits, attendu in ((0, "Aucun cycle fait aujourd'hui"), (1, "1 cycle fait aujourd'hui"), (4, "4 cycles faits aujourd'hui")):
             with self.subTest(faits=faits):
