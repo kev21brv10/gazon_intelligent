@@ -177,11 +177,22 @@ class RechercheReglagesTests(unittest.TestCase):
         [rendu] = _rendre([""])["resultats"]
         self.assertEqual(rendu["html"], "")
 
-    def test_trop_de_resultats_se_limite_et_le_dit(self) -> None:
-        # Une lettre courante dépasse largement la limite d'affichage (8).
+    def test_tous_les_resultats_sont_listes_et_comptes(self) -> None:
+        # Comme la maquette : la page dit « N résultats » et n'en cache aucun (plus de limite à 8).
         [rendu] = _rendre(["e"])["resultats"]
-        self.assertEqual(len(rendu["boutons"]), 8)
-        self.assertRegex(rendu["texte"], r"Et \d+ autres? ")
+        self.assertGreater(len(rendu["boutons"]), 8)
+        self.assertIn(f'{len(rendu["boutons"])} résultats</h2>', rendu["html"])
+        self.assertNotRegex(rendu["texte"], r"Et \d+ autres? ")
+
+    def test_un_seul_resultat_s_ecrit_au_singulier(self) -> None:
+        [rendu] = _rendre(["tonte_vent_bloque"])["resultats"]
+        self.assertIn("1 résultat</h2>", rendu["html"])
+        self.assertNotIn("1 résultats", rendu["html"])
+
+    def test_aucun_resultat_dit_zero_et_propose_un_mot_plus_court(self) -> None:
+        [rendu] = _rendre(["zzz_reglage_qui_n_existe_pas"])["resultats"]
+        self.assertIn("0 résultat</h2>", rendu["html"])
+        self.assertIn("Essaie un mot plus court", rendu["texte"])
 
     def test_aller_au_reglage_change_bien_d_onglet_et_vide_la_recherche(self) -> None:
         """⚠️ CALCULER N'EST PAS APPLIQUER : un clic qui ne fait que RE-CALCULER les résultats

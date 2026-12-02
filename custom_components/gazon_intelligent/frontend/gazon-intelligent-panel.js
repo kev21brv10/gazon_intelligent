@@ -1626,25 +1626,27 @@ ha-icon { --mdc-icon-size: 20px; display: inline-flex; width: var(--mdc-icon-siz
   font: inherit; font-size: 15px; color: var(--gz-texte);
 }
 .recherche-reglages input::placeholder { color: var(--gz-doux); }
-.recherche-resultats {
-  position: absolute; left: 0; right: 0; top: calc(100% + 6px); z-index: 5;
-  background: var(--gz-carte); border: 1px solid var(--gz-trait); border-radius: 14px;
-  box-shadow: 0 10px 28px -10px rgba(0, 0, 0, .25); max-height: min(60vh, 420px); overflow-y: auto;
-}
-.recherche-resultats:empty { display: none; border: none; box-shadow: none; }
+.reg-groupe, .reg-resultats { display: flex; flex-direction: column; gap: 16px; }
+.reg-groupe[hidden], .reg-resultats[hidden] { display: none; }
+/* Les résultats de la recherche prennent la place de la famille ouverte (maquette) : une rangée par réglage. */
+.reg-resultats { gap: 8px; }
+.reg-resultats .reg-groupe-titre { font-size: 26px; margin-bottom: 6px; }
 .resultat-recherche {
   display: flex; flex-direction: column; gap: 2px; width: 100%; text-align: left;
-  padding: 10px 16px; border: none; border-top: 1px solid var(--gz-trait); background: none;
+  padding: 12px 16px; border: 1px solid var(--gz-trait); border-radius: 12px; background: var(--gz-carte);
   font: inherit; color: var(--gz-texte); cursor: pointer;
 }
-.resultat-recherche:first-child { border-top: none; }
-.resultat-recherche:hover, .resultat-recherche:focus-visible { background: var(--gz-surface); }
+.resultat-recherche:hover, .resultat-recherche:focus-visible { background: var(--gz-surface); border-color: var(--gz-trait-fort); }
+.resultat-aide {
+  font-size: 13px; color: var(--gz-doux); line-height: 1.4;
+  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+}
 .resultat-titre { font-weight: 600; font-size: 14.5px; }
 .resultat-chemin {
   display: flex; align-items: center; gap: 4px; font-size: 12.5px; color: var(--gz-doux);
   --mdc-icon-size: 14px;
 }
-.recherche-resultats p.vide { margin: 0; padding: 10px 16px; font-size: 13px; color: var(--gz-doux); }
+.reg-resultats p.vide { margin: 0; font-size: 14px; color: var(--gz-doux); }
 
 /* ── Onglets ── */
 .onglets {
@@ -3288,6 +3290,7 @@ dialog.dialogue::backdrop { background: rgba(10, 18, 12, .6); }
 .ruban-section .section-tete h3, .ruban-section .section-tete p { color: var(--gz-craie); }
 .ruban-section .section-tete p { opacity: .88; }
 .ruban-section .ruban-jour { margin: 0; padding-top: 38px; }
+.ruban-section .ruban-jour.reglage { padding-top: 12px; }
 .ruban-jour .rang-t { position: relative; z-index: 4; }
 .regle-coupe { padding: 34px 28px 6px; }
 .regle-piste {
@@ -4187,6 +4190,9 @@ class GazonIntelligentPanel extends HTMLElement {
     // n'ajuste que la hauteur, le rythme et la pluie : il suit donc Tonte et Arrosage, pas toutes les familles.
     const pelouse = this._donnees?.titre ? ` <small class="reg-pelouse">${esc(this._donnees.titre)}</small>` : "";
     const profil = ["tonte", "arrosage"].includes(courant.cle) ? this._profilGazonHtml() : "";
+    // Le bloc de la journée suit le brouillon : il porte `data-dessin`, rafraîchi à chaque curseur (`_rafraichirDessins`).
+    const bloc = courant.cle === "arrosage" ? `<div class="reg-journee" data-dessin="journee_arrosage_reglages">${this._dessinHtml("journee_arrosage_reglages")}</div>` : "";
+    const cherche = sansAccents(this._rechercheReglages).trim() !== "";
     return `
       <header class="reg-haut">
         <h1 class="reg-titre">Réglages${pelouse}</h1>
@@ -4199,13 +4205,17 @@ class GazonIntelligentPanel extends HTMLElement {
           ${groupes.map((g) => this._ongletHtml(g, g.cle === courant.cle)).join("")}
         </nav>
         <div class="reg-contenu" role="tabpanel" aria-label="${esc(courant.titre)}">
-          <h2 class="reg-groupe-titre">${esc(courant.titre)}</h2>
-          ${profil}
-          <div style="display:flex;flex-direction:column;gap:16px">
-            ${courant.cle === ONGLET_INSTALLATION.cle ? this._installationHtml()
-              : courant.cle === ONGLET_ENTITES.cle ? this._entitesHtml()
-              : this._groupeHtml(courant)}
+          <div class="reg-groupe" data-contenu-groupe ${cherche ? "hidden" : ""}>
+            <h2 class="reg-groupe-titre">${esc(courant.titre)}</h2>
+            ${bloc}
+            ${profil}
+            <div style="display:flex;flex-direction:column;gap:16px">
+              ${courant.cle === ONGLET_INSTALLATION.cle ? this._installationHtml()
+                : courant.cle === ONGLET_ENTITES.cle ? this._entitesHtml()
+                : this._groupeHtml(courant)}
+            </div>
           </div>
+          <div class="reg-resultats" data-liste-recherche aria-live="polite" ${cherche ? "" : "hidden"}>${this._rechercheResultatsHtml()}</div>
         </div>
       </div>`;
   }
@@ -4246,7 +4256,7 @@ class GazonIntelligentPanel extends HTMLElement {
     const perso = this._registre.reglages.filter((r) => !egal(this._enregistree(r.cle), r.defaut)).length;
     puces.push(`<span class="puce"><ha-icon icon="mdi:tune-variant"></ha-icon>${perso === 0 ? "Tout est sur les valeurs conseillées" : `<b>${perso}</b> réglage${perso > 1 ? "s" : ""} personnalisé${perso > 1 ? "s" : ""}`}</span>`);
     return `<section class="intro-reglages">
-      <p>Chaque réglage répond à une question. Déplacer le curseur permet de voir le résultat avant d'utiliser « Enregistrer ». Le bouton « Revenir » restaure la valeur conseillée.</p>
+      <p>Chaque réglage répond à une question. Déplacer le curseur permet de voir le résultat avant d'utiliser « Enregistrer ». Le bouton « Rétablir » remet la valeur par défaut.</p>
       <div class="puces">${puces.join("")}</div>
     </section>`;
   }
@@ -4314,7 +4324,6 @@ class GazonIntelligentPanel extends HTMLElement {
       <ha-icon icon="mdi:magnify"></ha-icon>
       <input id="recherche-reglages" type="search" placeholder="Chercher un réglage… (ex. vent, hauteur, graines)"
         value="${esc(this._rechercheReglages)}" autocomplete="off" aria-label="Chercher un réglage, où qu'il vive">
-      <div class="recherche-resultats" data-liste-recherche>${this._rechercheResultatsHtml()}</div>
     </div>`;
   }
 
@@ -4323,16 +4332,27 @@ class GazonIntelligentPanel extends HTMLElement {
     if (!cherche) return "";
     const trouves = this._indexReglages().filter((it) =>
       sansAccents(`${it.titre} ${it.aide} ${it.cle} ${it.ongletTitre} ${it.section}`).includes(cherche));
-    if (!trouves.length) return `<p class="vide">Aucun réglage ne correspond à la recherche.</p>`;
-    const MONTRES = 8;
-    const montres = trouves.slice(0, MONTRES);
-    const reste = trouves.length - montres.length;
-    return `${montres.map((it) => `
+    // Comme la maquette : la page montre « N résultats » à la place de la famille ouverte, sans en cacher aucun.
+    const titre = `<h2 class="reg-groupe-titre">${trouves.length} résultat${trouves.length > 1 ? "s" : ""}</h2>`;
+    if (!trouves.length) {
+      return `${titre}<p class="vide">Aucun réglage ne correspond à la recherche. Essaie un mot plus court, comme « vent » ou « heure ».</p>`;
+    }
+    return `${titre}${trouves.map((it) => `
       <button type="button" class="resultat-recherche" data-action="aller-reglage" data-cle="${esc(it.cle)}" data-cible-onglet="${esc(it.ongletCle)}">
         <span class="resultat-titre">${esc(it.titre)}</span>
         <span class="resultat-chemin"><ha-icon icon="${esc(it.ongletIcone)}"></ha-icon>${esc(it.ongletTitre)}${it.section ? ` › ${esc(it.section)}` : ""}</span>
-      </button>`).join("")}
-      ${reste > 0 ? `<p class="vide">Et ${reste} autre${reste > 1 ? "s" : ""} : préciser la recherche.</p>` : ""}`;
+        ${it.aide ? `<span class="resultat-aide">${esc(it.aide)}</span>` : ""}
+      </button>`).join("")}`;
+  }
+
+  // La saisie ne redessine pas la page (le champ garde le curseur) : elle bascule seulement entre la famille ouverte
+  // (qui reste dans la page, brouillon compris) et la liste des résultats.
+  _majRecherche() {
+    const cherche = sansAccents(this._rechercheReglages).trim() !== "";
+    const liste = this.shadowRoot.querySelector("[data-liste-recherche]");
+    const groupe = this.shadowRoot.querySelector("[data-contenu-groupe]");
+    if (liste) { liste.innerHTML = this._rechercheResultatsHtml(); liste.hidden = !cherche; }
+    if (groupe) groupe.hidden = cherche;
   }
 
   _allerAuReglage(cle, ongletCible) {
@@ -4636,7 +4656,7 @@ class GazonIntelligentPanel extends HTMLElement {
       <div class="reglette">
         <button class="pas-btn" data-action="moins" aria-label="Moins" ${lecture || v <= r.minimum ? "disabled" : ""}><ha-icon icon="mdi:minus"></ha-icon></button>
         <div class="curseur-zone">
-          <span class="marque-conseil" style="--pos:${positionConseil(r, d)}" title="Valeur conseillée : ${esc(valeurFr(r, d))}"></span>
+          <span class="marque-conseil" style="--pos:${positionConseil(r, d)}" title="Par défaut : ${esc(valeurFr(r, d))}"></span>
           <input type="range" min="${c.min}" max="${c.max}" step="${c.step}" value="${c.valeur}"
             style="--rempli:${c.rempli}%"
             aria-label="${esc(r.titre)}" aria-valuetext="${esc(valeurFr(r, v))}" ${lecture ? "disabled" : ""}>
@@ -4692,10 +4712,12 @@ class GazonIntelligentPanel extends HTMLElement {
     </div>`;
   }
 
+  // Comme la maquette : la valeur par défaut est toujours dite ; « Rétablir » n'apparaît que si la valeur a changé.
   _conseilHtml(r, v) {
-    if (egal(v, r.defaut)) return `<ha-icon icon="mdi:check"></ha-icon>Valeur conseillée`;
-    if (!this._estAdmin()) return `Conseillé : ${esc(valeurFr(r, r.defaut))}`;
-    return `<button data-action="revenir"><ha-icon icon="mdi:restore"></ha-icon>Revenir à ${esc(valeurFr(r, r.defaut))}</button>`;
+    const defaut = esc(valeurFr(r, r.defaut));
+    if (egal(v, r.defaut)) return `<ha-icon icon="mdi:check"></ha-icon>Par défaut : ${defaut}`;
+    if (!this._estAdmin()) return `Par défaut : ${defaut}`;
+    return `Par défaut : ${defaut}<button data-action="revenir" aria-label="Rétablir la valeur par défaut, ${defaut}"><ha-icon icon="mdi:restore"></ha-icon>Rétablir</button>`;
   }
 
   _moisHtml(r) {
@@ -4737,8 +4759,8 @@ class GazonIntelligentPanel extends HTMLElement {
           <output class="bulle">${esc(texte(x))}</output>
           <button class="pas-btn" data-action="mois-plus" aria-label="${esc(textes.plus)}" ${lecture || x >= r.maximum ? "disabled" : ""}><ha-icon icon="mdi:plus"></ha-icon></button>
           <span class="conseil">${egal(x, d)
-            ? `<ha-icon icon="mdi:check"></ha-icon>Valeur conseillée`
-            : lecture ? `Conseillé : ${esc(texte(d))}` : `<button data-action="mois-revenir"><ha-icon icon="mdi:restore"></ha-icon>Revenir à ${esc(texte(d))}</button>`}</span>
+            ? `<ha-icon icon="mdi:check"></ha-icon>Par défaut : ${esc(texte(d))}`
+            : lecture ? `Par défaut : ${esc(texte(d))}` : `Par défaut : ${esc(texte(d))}<button data-action="mois-revenir" aria-label="Rétablir la valeur par défaut, ${esc(texte(d))}"><ha-icon icon="mdi:restore"></ha-icon>Rétablir</button>`}</span>
         </div>
         ${textes.note ? `<p class="note"><ha-icon icon="mdi:information-outline"></ha-icon><span>${esc(textes.note)}</span></p>` : ""}
       </div>
@@ -4752,6 +4774,7 @@ class GazonIntelligentPanel extends HTMLElement {
     const c = this._contexte();
     switch (nom) {
       case "journee_tonte": return this._dessinJourneeTonte(v, c);
+      case "journee_arrosage_reglages": return this._journeeArrosageReglagesHtml(c);
       case "feu_vent": return this._feuHtml({
         min: 0, max: 60, unite: "km/h",
         zones: [
@@ -5762,7 +5785,10 @@ class GazonIntelligentPanel extends HTMLElement {
   // que les dessins de Réglages (classeMatin, classeGraines, classeTonte) : rien n'est recalculé ici.
   // La tonte est hachurée quand le gazon ou la machine la retiennent maintenant, pleine sinon ; la
   // séance d'arrosage en cours s'allume. Sans heure ou sans réglages (page pas encore chargée), rien.
-  _rubanJourHtml(c, { lignes = ["arrosage", "tonte", "soleil"] } = {}) {
+  // `reglage` : la même frise pour Réglages › Arrosage (« Ce que cela donne sur la journée »). Elle montre ce que
+  // donnent les trois heures du matin, telles que réglées (brouillon compris) : pas de « maintenant », pas de cycles
+  // faits, pas de séance en cours, et la canicule ne la modifie pas (ce sont des réglages, pas l'état d'aujourd'hui).
+  _rubanJourHtml(c, { lignes = ["arrosage", "tonte", "soleil"], reglage = false } = {}) {
     const minute = c?.maintenant?.minute;
     if (!Number.isFinite(minute)) return "";
     let v;
@@ -5775,12 +5801,14 @@ class GazonIntelligentPanel extends HTMLElement {
       .map((s) => ({ ...s, fort: forts.includes(s.classe) }));
 
     // Arrosage : le programme des graines pendant un semis, la fenêtre du matin sinon.
-    const { graines, segments: fenetresReglees } = this._fenetresArrosage(c);
-    const survie = this._survieBandeau();
-    const canicule = this._canicule();
+    const { graines, segments: fenetresReglees } = reglage
+      ? { graines: false, segments: fenetres(segmenter((m) => classeMatin(m, v), 0, 1440), ["ideal"], ["possible"]) }
+      : this._fenetresArrosage(c);
+    const survie = reglage ? null : this._survieBandeau();
+    const canicule = reglage ? false : this._canicule();
     // En canicule, les fenêtres des réglages ne sont pas celles d'aujourd'hui (l'intégration ne publie que le moment).
     const arrosage = canicule ? [] : fenetresReglees;
-    const enCours = this._arrosageEnCours();
+    const enCours = reglage ? false : this._arrosageEnCours();
     let vivante = "";
     if (enCours) {
       const debutUtc = this._a("arrosage_en_cours", "started_at_utc");
@@ -5788,13 +5816,15 @@ class GazonIntelligentPanel extends HTMLElement {
       vivante = bande(Math.min(t0, minute), Math.max(minute, t0 + 3), "b-live");
     }
     // Un trait sombre par cycle déjà fait, sur la fenêtre (maquette : `.coup`). Un titre dit l'heure, sans rien deviner.
-    const cycles = lignes.includes("arrosage") ? this._cyclesDuJour(c) : [];
+    const cycles = lignes.includes("arrosage") && !reglage ? this._cyclesDuJour(c) : [];
     const coups = cycles.map((y) => {
       const largeur = y.fin === null ? 0 : pc(y.fin) - pc(y.debut);
       const titre = y.fin !== null && y.fin - y.debut >= 1 ? `Cycle de ${heureFr(y.debut)} à ${heureFr(y.fin)}` : `Cycle commencé à ${heureFr(y.debut)}`;
       return `<i class="coup" style="left:${pc(y.debut).toFixed(2)}%;width:${largeur.toFixed(2)}%" title="${esc(titre)}"></i>`;
     }).join("");
-    const legendeArrosage = enCours ? "en cours" : canicule ? `arrosage de survie${survie?.moment ? ` : ${minuscule(survie.moment)}` : ""}` : arrosage.length
+    const legendeArrosage = reglage
+      ? `possible à partir de ${heureFr(v.arrosage_ouverture)}, idéal jusqu'à ${heureFr(v.arrosage_fin_optimale)}, au plus tard à ${heureFr(v.arrosage_fin_acceptable)}`
+      : enCours ? "en cours" : canicule ? `arrosage de survie${survie?.moment ? ` : ${minuscule(survie.moment)}` : ""}` : arrosage.length
       ? `${graines ? "fenêtre des graines" : "fenêtre du matin"}, de ${heureFr(arrosage[0].debut)} à ${heureFr(arrosage[arrosage.length - 1].fin)}`
       : "aucune fenêtre";
 
@@ -5832,13 +5862,13 @@ class GazonIntelligentPanel extends HTMLElement {
     }
     const echelle = [];
     for (let h = 0; h <= 24; h += 3) echelle.push(`<span${h % 6 ? ' class="mi"' : ""} style="left:${pc(h * 60).toFixed(2)}%">${h}\u00a0h</span>`);
-    const resume = `Journée de 0 h à 24 h. Arrosage : ${legendeArrosage}. Tonte : ${legendeTonte}.${cycles.length ? ` ${cycles.length} cycle${cycles.length > 1 ? "s" : ""} d'arrosage fait${cycles.length > 1 ? "s" : ""} aujourd'hui.` : ""}${temperatures ? ` Température de ${nombreFr(temperatures.min, 0)} à ${nombreFr(temperatures.max, 0)} degrés.` : ""}`;
-    return `<div class="ruban-jour" role="img" aria-label="${esc(resume)}">
-      ${lignes.includes("arrosage") ? rang("Arrosage", legendeArrosage, arrosage.map((s) => bande(s.debut, s.fin, `b-eau${s.fort ? "" : " faible"}`)).join("") + coups + vivante) : ""}
+    const resume = reglage ? `Journée de 0 h à 24 h. Arrosage du matin : ${legendeArrosage}.` : `Journée de 0 h à 24 h. Arrosage : ${legendeArrosage}. Tonte : ${legendeTonte}.${cycles.length ? ` ${cycles.length} cycle${cycles.length > 1 ? "s" : ""} d'arrosage fait${cycles.length > 1 ? "s" : ""} aujourd'hui.` : ""}${temperatures ? ` Température de ${nombreFr(temperatures.min, 0)} à ${nombreFr(temperatures.max, 0)} degrés.` : ""}`;
+    return `<div class="ruban-jour${reglage ? " reglage" : ""}" role="img" aria-label="${esc(resume)}">
+      ${lignes.includes("arrosage") ? rang(reglage ? "Arrosage du matin" : "Arrosage", legendeArrosage, arrosage.map((s) => bande(s.debut, s.fin, `b-eau${s.fort ? "" : " faible"}`)).join("") + coups + vivante) : ""}
       ${lignes.includes("tonte") ? rang("Tonte", legendeTonte, tonte.map((s) => bande(s.debut, s.fin, libre ? `b-ouvert${s.fort ? "" : " faible"}` : "b-ferme")).join("")) : ""}
       ${lignes.includes("soleil") ? rang(temperatures ? "Soleil et température" : "Soleil", c.soleil ? "" : "inconnu", soleil + courbe, temperatures ? "avec-courbe" : "") : ""}
       <div class="echelle">${echelle.join("")}</div>
-      <div class="maintenant${pc(minute) < 9 ? " bord-g" : pc(minute) > 91 ? " bord-d" : ""}" style="left:${pc(minute).toFixed(2)}%"><span>${heureFr(minute)}</span></div>
+      ${reglage ? "" : `<div class="maintenant${pc(minute) < 9 ? " bord-g" : pc(minute) > 91 ? " bord-d" : ""}" style="left:${pc(minute).toFixed(2)}%"><span>${heureFr(minute)}</span></div>`}
     </div>`;
   }
 
@@ -7347,6 +7377,17 @@ class GazonIntelligentPanel extends HTMLElement {
 
   // Les fenêtres de la journée : la tonte (pleine si elle peut sortir, hachurée si quelque chose la
   // retient) et le soleil, sur la même pelouse que le bandeau.
+  // Réglages › Arrosage, comme la maquette : « Ce que cela donne sur la journée ». Les trois heures du matin
+  // (ouverture, fin idéale, fin acceptable) sur la frise des 24 heures, sur le gazon rayé du bandeau.
+  _journeeArrosageReglagesHtml(c) {
+    const ruban = this._rubanJourHtml(c, { lignes: ["arrosage"], reglage: true });
+    if (!ruban) return "";
+    return `<section class="section ruban-section">
+      <div class="section-tete"><h3>Ce que cela donne sur la journée</h3></div>
+      ${ruban}
+    </section>`;
+  }
+
   _fenetresTonteHtml(c) {
     const ruban = this._rubanJourHtml(c, { lignes: ["tonte", "soleil"] });
     if (!ruban) return "";
@@ -9956,10 +9997,9 @@ class GazonIntelligentPanel extends HTMLElement {
       return;
     }
     if (cible.id === "recherche-reglages") {
-      // Même principe : seule la liste de résultats change, le champ garde le curseur.
+      // Même principe : seuls les résultats et la famille affichée changent, le champ garde le curseur.
       this._rechercheReglages = cible.value;
-      const liste = this.shadowRoot.querySelector("[data-liste-recherche]");
-      if (liste) liste.innerHTML = this._rechercheResultatsHtml();
+      this._majRecherche();
       return;
     }
     if (this._fenetre.contains(cible)) return;
