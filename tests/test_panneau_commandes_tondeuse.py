@@ -128,7 +128,6 @@ const sorties = cas.map(() => null);
     } else if (c.type === "navigation") {
       p.defilements = [];
       p._page = { scrollTo: (o) => p.defilements.push(o.top) };
-      p._hauteurAvantLesOnglets = () => 485;
       p._chargerHistorique = () => {};
       p._ongletAccueil = "tonte";
       const vue = (() => `${p._garageConfirmation === undefined ? "-" : p._garageConfirmation}/${p._tondeuseConfirmation === undefined ? "-" : p._tondeuseConfirmation}`);
@@ -691,17 +690,11 @@ class SchemaGarageVoletPelouseTests(unittest.TestCase):
 
 @unittest.skipUnless(NODE, "Node n'est pas installé")
 class DefilementAuChangementDOngletTests(unittest.TestCase):
-    def _defilements(self, cible: str) -> list[int]:
-        (sortie,) = _rendre([{"type": "navigation", "geste": "onglet", "cible": cible, "attributs": A_QUAI}])
-        return sortie["defilements"]
-
-    def test_l_apercu_recommence_par_le_bandeau(self) -> None:
-        self.assertEqual(self._defilements("apercu"), [0])
-
-    def test_les_autres_onglets_vont_a_leur_contenu(self) -> None:
-        for cible in ("arrosage", "tonte", "gazon", "meteo", "produits"):
+    def test_chaque_onglet_recommence_en_haut_la_barre_d_onglets_y_est(self) -> None:
+        for cible in ("apercu", "arrosage", "tonte", "gazon", "meteo", "produits"):
             with self.subTest(onglet=cible):
-                self.assertEqual(self._defilements(cible), [485])
+                (sortie,) = _rendre([{"type": "navigation", "geste": "onglet", "cible": cible, "attributs": A_QUAI}])
+                self.assertEqual(sortie["defilements"], [0])
 
 
 @unittest.skipUnless(NODE, "Node n'est pas installé")
