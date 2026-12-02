@@ -1,5 +1,17 @@
 # Changelog
 
+## 1.0.0-rc.35
+
+- **Les textes publics sont impersonnels** : le CHANGELOG, la note `docs/reference-architecture.md` et des
+  commentaires du code et des tests ne nomment plus personne et ne citent plus d'outil comme auteur ou
+  relecteur. Chaque entrée garde sa date et son contenu : « Demande du 18/09 », « Signalé le 04/08 »,
+  « sur l'installation de référence », « en revue ». Les renvois à un fichier de règles qui n'est pas dans le
+  dépôt deviennent « les règles du projet ».
+- **Aucun changement de comportement** : seuls du texte, des commentaires et des docstrings changent ; aucune
+  ligne de code exécutable n'est modifiée.
+- **Vérifié** : suite complète avec 3 470 tests sous pytest ; plus aucune occurrence de nom propre ni
+  d'attribution dans les fichiers versionnés.
+
 ## 1.0.0-rc.34
 
 - **La fenêtre de l'arrosage de survie du soir est chiffrée, comme la maquette** : en canicule, quand l'arrosage
