@@ -263,6 +263,83 @@ class EcheancesDateesTests(unittest.TestCase):
 
 
 @unittest.skipUnless(NODE, "Node n'est pas installé")
+class EcheanceDuProchainProduitTests(unittest.TestCase):
+    """Le prochain produit est la troisième échéance. L'intégration ne publie pas de date pour lui : jamais de date."""
+
+    INTERVENTION = {"product_name": "Humuslight Leonardita", "score": 71, "hint": "À déclarer une fois appliqué"}
+
+    def _echeances(self, etat: str | None = "recommande", **intervention) -> str:
+        attrs = {"prochaine_intervention": {**self.INTERVENTION, **intervention}}
+        return _un(quoi="echeances", ea={"genre": "retenu", "titre": "Semaine couverte"}, etats={"prochaine_intervention": etat}, attrs=attrs)
+
+    @staticmethod
+    def _produit(html: str) -> str:
+        debut = html.rfind("<li>", 0, html.index("Prochain produit"))
+        return html[debut:html.find("</li>", debut)]
+
+    def test_un_produit_conseille_est_la_troisieme_echeance_avec_son_nom_son_etat_et_son_aide(self) -> None:
+        html = self._echeances()
+        self.assertEqual(html.count("<li>"), 3)
+        texte = re.sub(r"<[^>]+>", " ", self._produit(html))
+        texte = re.sub(r"\s+", " ", texte).strip()
+        self.assertEqual(texte, "Prochain produit Humuslight Leonardita Conseillé · pertinence 71 %. À déclarer une fois appliqué")
+
+    def test_le_produit_n_a_jamais_de_date_et_passe_apres_les_echeances_datees(self) -> None:
+        html = self._echeances()
+        self.assertNotIn("<time", self._produit(html))
+        self.assertIn('class="ech-date sans"', self._produit(html))
+        dates = _un(quoi="echeances", ea=ARROSAGE_PREVU, etats={"prochaine_intervention": "recommande"},
+                    attrs={"prochaine_intervention": self.INTERVENTION, "prochain_arrosage": {"target_datetime": "2026-09-25T04:45:00+02:00"},
+                           "prochaine_tonte": {"target_date": "2026-09-22"}})
+        self.assertLess(dates.index("Prochaine tonte"), dates.index("Prochain arrosage"))
+        self.assertLess(dates.index("Prochain arrosage"), dates.index("Prochain produit"))
+
+    def test_sans_aucune_date_l_ordre_est_arrosage_tonte_produit(self) -> None:
+        html = self._echeances()
+        self.assertLess(html.index("Prochain arrosage"), html.index("Prochaine tonte"))
+        self.assertLess(html.index("Prochaine tonte"), html.index("Prochain produit"))
+
+    def test_un_produit_a_preparer_le_dit(self) -> None:
+        for etat in ("preparation", "possible"):
+            with self.subTest(etat=etat):
+                self.assertIn("À préparer · pertinence 71 %", self._produit(self._echeances(etat=etat)))
+
+    def test_rien_a_conseiller_pas_d_echeance_produit(self) -> None:
+        for etat in ("non_requis", "not_required", "none", "unavailable", "unknown", ""):
+            with self.subTest(etat=etat):
+                html = self._echeances(etat=etat)
+                self.assertNotIn("Prochain produit", html)
+                self.assertEqual(html.count("<li>"), 2)
+        self.assertNotIn("Prochain produit", self._echeances(etat=None))
+
+    def test_sans_nom_de_produit_pas_d_echeance(self) -> None:
+        self.assertNotIn("Prochain produit", self._echeances(product_name=""))
+        self.assertNotIn("Prochain produit", self._echeances(product_name=None))
+
+    def test_le_nom_peut_venir_de_l_ancien_attribut(self) -> None:
+        html = self._echeances(product_name=None, produit_nom="Engrais maison")
+        self.assertIn("Engrais maison", html)
+
+    def test_une_pertinence_absente_ou_nulle_n_est_pas_ecrite(self) -> None:
+        for score in (None, 0, -3):
+            with self.subTest(score=score):
+                produit = self._produit(self._echeances(score=score))
+                self.assertNotIn("pertinence", produit)
+                self.assertIn("Conseillé", produit)
+
+    def test_sans_aide_pas_de_phrase_en_plus(self) -> None:
+        produit = re.sub(r"<[^>]+>", " ", self._produit(self._echeances(hint=None)))
+        self.assertEqual(re.sub(r"\s+", " ", produit).strip(), "Prochain produit Humuslight Leonardita Conseillé · pertinence 71 %")
+
+    def test_le_nom_et_l_aide_n_entrent_jamais_en_html_brut(self) -> None:
+        (html,) = _rendre([{"quoi": "echeances", "ea": {"genre": "retenu", "titre": "x"}, "etats": {"prochaine_intervention": "recommande"},
+                            "attrs": {"prochaine_intervention": {"product_name": "<img src=x onerror=1>", "hint": "<script>1</script>", "score": 50}}}], brut=True)
+        self.assertNotIn("<img", html)
+        self.assertNotIn("<script", html)
+        self.assertIn("&lt;img", html)
+
+
+@unittest.skipUnless(NODE, "Node n'est pas installé")
 class CarteProchainArrosageTests(unittest.TestCase):
     ATTRS = {"objectif": {"confidence_score": 90, "pluie_demain": 0.7}, "prochain_arrosage": {"target_datetime": "2026-09-18T04:45:00+02:00"}}
 
