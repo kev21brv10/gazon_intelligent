@@ -2119,6 +2119,8 @@ input[type="range"][disabled] { cursor: default; opacity: .5; }
 .ruban-jour .b-ouvert.faible { opacity: .5; }
 .ruban-jour .b-ferme { border: 1.5px dashed rgba(244, 247, 238, .82); background: repeating-linear-gradient(135deg, transparent 0 6px, rgba(244, 247, 238, .32) 6px 7.5px); }
 .ruban-jour .b-soleil { bottom: auto; height: 9px; border-radius: 5px; background: var(--gz-soleil-peint); }
+/* Un liseré craie : un cycle fait hors fenêtre (arrosage à la main) tomberait sinon sombre sur gazon sombre. */
+.ruban-jour .coup { position: absolute; top: 5px; bottom: 5px; min-width: 4px; border-radius: 2px; background: var(--gz-nuit); box-shadow: 0 0 0 1px rgba(244, 247, 238, .85); z-index: 1; }
 .ruban-jour .b-live { background: var(--gz-craie); border: 1.5px solid var(--gz-craie); animation: pouls-ruban 1.6s ease-in-out infinite; }
 .ruban-jour .soleil-nom { position: absolute; top: 13px; font-size: 12px; line-height: 1; }
 .ruban-jour .maintenant { position: absolute; top: 26px; bottom: 26px; width: 0; border-left: 2px solid var(--gz-craie); z-index: 3; pointer-events: none; }
@@ -5728,6 +5730,34 @@ class GazonIntelligentPanel extends HTMLElement {
     return { points, min: Math.min(...valeurs), max: Math.max(...valeurs) };
   }
 
+  // Les cycles d'arrosage DÉJÀ FAITS aujourd'hui, pour les traits de la frise : une entrée de l'historique publié
+  // par l'intégration = un trait, du début (`started_at`) à la fermeture réelle de la dernière vanne (`ended_at`).
+  // Jamais `recorded_at` (l'instant d'écriture) : sans début publié, l'entrée n'est pas dessinée ; sans fin
+  // publiée, le trait est un simple repère à l'heure du début (pas de durée devinée). Un cycle qui passe minuit
+  // s'arrête au bord droit. Renvoie [{debut, fin}] en minutes depuis minuit, triés (fin = null si inconnue).
+  _cyclesDuJour(c) {
+    const jour = c?.maintenant;
+    const liste = this._a("dernier_arrosage", "derniers_arrosages");
+    if (!jour || !Number.isFinite(jour.annee) || !Array.isArray(liste)) return [];
+    const fuseau = this._fuseau();
+    const cycles = [];
+    for (const e of liste) {
+      if (!e?.started_at) continue;
+      const debut = new Date(e.started_at);
+      if (Number.isNaN(debut.getTime())) continue;
+      const p = partiesLocales(debut, fuseau);
+      if (p.annee !== jour.annee || p.mois !== jour.mois || p.jour !== jour.jour) continue;
+      let fin = null;
+      const arret = e.ended_at ? new Date(e.ended_at) : null;
+      if (arret && !Number.isNaN(arret.getTime()) && arret > debut) {
+        const q = partiesLocales(arret, fuseau);
+        fin = q.annee === p.annee && q.mois === p.mois && q.jour === p.jour ? q.minute : 1440;
+      }
+      cycles.push({ debut: p.minute, fin });
+    }
+    return cycles.sort((a, b) => a.debut - b.debut);
+  }
+
   // La frise des 24 heures du bandeau. Les fenêtres sont celles des réglages, par les mêmes fonctions
   // que les dessins de Réglages (classeMatin, classeGraines, classeTonte) : rien n'est recalculé ici.
   // La tonte est hachurée quand le gazon ou la machine la retiennent maintenant, pleine sinon ; la
@@ -5757,6 +5787,13 @@ class GazonIntelligentPanel extends HTMLElement {
       const t0 = debutUtc && !Number.isNaN(Date.parse(debutUtc)) ? partiesLocales(new Date(debutUtc), this._fuseau()).minute : minute - 5;
       vivante = bande(Math.min(t0, minute), Math.max(minute, t0 + 3), "b-live");
     }
+    // Un trait sombre par cycle déjà fait, sur la fenêtre (maquette : `.coup`). Un titre dit l'heure, sans rien deviner.
+    const cycles = lignes.includes("arrosage") ? this._cyclesDuJour(c) : [];
+    const coups = cycles.map((y) => {
+      const largeur = y.fin === null ? 0 : pc(y.fin) - pc(y.debut);
+      const titre = y.fin !== null && y.fin - y.debut >= 1 ? `Cycle de ${heureFr(y.debut)} à ${heureFr(y.fin)}` : `Cycle commencé à ${heureFr(y.debut)}`;
+      return `<i class="coup" style="left:${pc(y.debut).toFixed(2)}%;width:${largeur.toFixed(2)}%" title="${esc(titre)}"></i>`;
+    }).join("");
     const legendeArrosage = enCours ? "en cours" : canicule ? `arrosage de survie${survie?.moment ? ` : ${minuscule(survie.moment)}` : ""}` : arrosage.length
       ? `${graines ? "fenêtre des graines" : "fenêtre du matin"}, de ${heureFr(arrosage[0].debut)} à ${heureFr(arrosage[arrosage.length - 1].fin)}`
       : "aucune fenêtre";
@@ -5795,9 +5832,9 @@ class GazonIntelligentPanel extends HTMLElement {
     }
     const echelle = [];
     for (let h = 0; h <= 24; h += 3) echelle.push(`<span${h % 6 ? ' class="mi"' : ""} style="left:${pc(h * 60).toFixed(2)}%">${h}\u00a0h</span>`);
-    const resume = `Journée de 0 h à 24 h. Arrosage : ${legendeArrosage}. Tonte : ${legendeTonte}.${temperatures ? ` Température de ${nombreFr(temperatures.min, 0)} à ${nombreFr(temperatures.max, 0)} degrés.` : ""}`;
+    const resume = `Journée de 0 h à 24 h. Arrosage : ${legendeArrosage}. Tonte : ${legendeTonte}.${cycles.length ? ` ${cycles.length} cycle${cycles.length > 1 ? "s" : ""} d'arrosage fait${cycles.length > 1 ? "s" : ""} aujourd'hui.` : ""}${temperatures ? ` Température de ${nombreFr(temperatures.min, 0)} à ${nombreFr(temperatures.max, 0)} degrés.` : ""}`;
     return `<div class="ruban-jour" role="img" aria-label="${esc(resume)}">
-      ${lignes.includes("arrosage") ? rang("Arrosage", legendeArrosage, arrosage.map((s) => bande(s.debut, s.fin, `b-eau${s.fort ? "" : " faible"}`)).join("") + vivante) : ""}
+      ${lignes.includes("arrosage") ? rang("Arrosage", legendeArrosage, arrosage.map((s) => bande(s.debut, s.fin, `b-eau${s.fort ? "" : " faible"}`)).join("") + coups + vivante) : ""}
       ${lignes.includes("tonte") ? rang("Tonte", legendeTonte, tonte.map((s) => bande(s.debut, s.fin, libre ? `b-ouvert${s.fort ? "" : " faible"}` : "b-ferme")).join("")) : ""}
       ${lignes.includes("soleil") ? rang(temperatures ? "Soleil et température" : "Soleil", c.soleil ? "" : "inconnu", soleil + courbe, temperatures ? "avec-courbe" : "") : ""}
       <div class="echelle">${echelle.join("")}</div>
