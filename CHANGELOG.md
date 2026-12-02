@@ -1,5 +1,24 @@
 # Changelog
 
+## 1.0.0-rc.29
+
+- **Le journal d'arrosage est refait d'après la maquette** : chaque ligne montre à gauche le jour
+  (Aujourd'hui, Hier, puis « Lundi 14 ») et l'heure du cycle (« de 4 h 12 à 4 h 50 » quand il a duré au
+  moins 2 minutes, son seul début sinon ou quand il finit un autre jour), au milieu une pastille de
+  catégorie (Automatique, Soir, Produit, Manuel, Déclaré) avec le titre, la cause et les zones en
+  phrase, et à droite la quantité en grand, au dixième (« < 0,1 mm » en dessous). Les zones d'un cycle
+  fractionné sont cumulées et leurs passages comptés. Le repère « hors budget » et l'en-tête (durée
+  totale, nombre d'arrosages) sont conservés. Sur page étroite, la quantité passe à côté du jour et la
+  phrase dessous.
+- **Rien n'est deviné** : la catégorie vient de la source publiée par l'intégration, la cause de
+  `watering_cause`, les zones et les minutes de l'entrée elle-même. La pastille « Graines » et les titres
+  « du matin » de la maquette ne sont pas repris, faute de donnée qui les porte. Le jour se lit dans le
+  fuseau de Home Assistant.
+- **Vérifié** : suite complète avec 3 385 tests sous pytest ; les nouvelles règles ont été éprouvées en
+  altérant le code pour constater que les tests échouent. Le rendu a été contrôlé dans Chrome, sur
+  ordinateur et en format téléphone, clair et sombre ; le rendu dans l'application Home Assistant sur
+  iPhone (WebKit) reste à confirmer.
+
 ## 1.0.0-rc.28
 
 - **La page Réglages est refaite d'après la maquette** : elle s'ouvre sur un grand titre (avec le nom de
