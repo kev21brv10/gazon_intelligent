@@ -1,5 +1,23 @@
 # Changelog
 
+## 1.0.0-rc.34
+
+- **La fenêtre de l'arrosage de survie du soir est chiffrée, comme la maquette** : en canicule, quand l'arrosage
+  de survie est prévu « ce soir », la frise des 24 heures dessine sa fenêtre sur la ligne « Arrosage », la
+  légende dit ses heures (« arrosage de survie : ce soir, de 20 h 30 à 21 h 00 ») et un repère « Fenêtre de
+  survie » les répète dans les repères du bandeau. C'est la fenêtre du rafraîchissement du soir, du coucher
+  moins 30 minutes au coucher, que l'intégration publiait déjà sur l'entité « Fenêtre optimale » : le
+  panneau la lit, il ne la calcule pas.
+- **Rien n'est deviné** : la fenêtre n'est donnée que pour un arrosage de soir, seulement si l'intégration la
+  publie, l'autorise et qu'elle est cohérente (début avant fin, entre 0 h et 24 h). Pour tout autre moment
+  (maintenant, ce matin, demain matin, après la pluie), ou sans fenêtre publiée, rien n'est dessiné ni dit, et
+  la fenêtre du matin n'est toujours pas donnée comme celle d'aujourd'hui en canicule. Hors canicule, rien ne
+  change.
+- **Vérifié** : suite complète avec 3 470 tests sous pytest (13 nouveaux) ; 15 altérations du code ont toutes
+  été détectées par les tests. Le rendu a été contrôlé dans Chrome avec une canicule simulée ; le rendu dans
+  l'application Home Assistant sur iPhone (WebKit), et avec une vraie canicule, reste à confirmer. Aucun
+  fichier Python de l'intégration n'est modifié.
+
 ## 1.0.0-rc.33
 
 - **Réglages › Arrosage s'ouvre sur « Ce que cela donne sur la journée », comme la maquette** : un bloc
