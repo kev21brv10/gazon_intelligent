@@ -1,5 +1,40 @@
 # Changelog
 
+## 1.0.0-rc.27
+
+- **Le panneau est adapté au téléphone** : sur téléphone, le texte courant s'affichait à 10-12 px
+  alors que les gros titres montaient à 47-58 px. Le texte est grossi d'un dixième et les gros titres
+  (bandeau, titres d'onglet, météo, produits, réserve du sol) sont plafonnés. Changer d'onglet amène
+  sur le contenu de l'onglet, barre d'onglets sous l'en-tête, au lieu de ramener sur le grand bandeau
+  (l'Aperçu commence toujours par le bandeau). L'étiquette de l'heure du ruban reste dans la frise
+  près de minuit et de midi, et les boutons de commande de la tondeuse passent sur deux colonnes.
+- **Taille d'ensemble sur grand écran** : tout le panneau (textes, cartes, espaces, fenêtres de
+  dialogue, barre « Enregistrer », confirmation) est ramené à 90 % de la maquette, par un réglage
+  unique ; le calcul des rangées de la mosaïque en tient compte pour que les cadres ne se chevauchent pas.
+- **Onglet Tonte** : la carte « Commander la tondeuse » porte maintenant le pilote, un schéma
+  garage → volet → pelouse (en alerte si le volet est fermé alors que la tondeuse est dehors) et la
+  raison écrite de chaque bouton grisé. Les commandes du volet ont leur propre carte « Le garage », avec
+  le résumé de ses quatre automatismes et un lien vers leurs réglages. Une position que l'intégration ne
+  publie pas s'affiche « position inconnue », jamais devinée.
+- **Bandeau « En ce moment »** : quatre repères (mode du gazon, cycle des graines ou réserve du sol,
+  fenêtre d'arrosage, arrosage automatique). L'interrupteur ouvre la fenêtre de confirmation existante ;
+  un repère sans valeur publiée n'est pas dessiné.
+- **Ruban de la journée** : une courbe de température passe sous la barre du soleil, d'après les
+  prévisions horaires d'aujourd'hui. Elle n'apparaît qu'à partir de trois températures et commence à la
+  première heure connue ; rien n'est reconstitué.
+- **Aperçu et Arrosage** : titres condensés pour la réserve du sol et le risque ; les prochaines
+  échéances sont une liste avec le jour (numéro et nom) quand l'intégration publie une date, sans date
+  devinée sinon ; nouvelle carte « Le prochain arrosage » (prévu, objectif du jour, fenêtre, confiance de
+  la décision, pluie annoncée), absente pendant un arrosage.
+- **Police du texte courant** : Barlow (400, 500, 600/700), embarquée comme la police condensée
+  (fichiers WOFF2 en base64, empreintes vérifiées par un test, licence SIL OFL 1.1 dans
+  `frontend/OFL-barlow.txt`, aucun chargement depuis un site tiers). Le fichier du panneau passe de 640 Ko
+  à 730 Ko.
+- **Vérifié** : suite complète avec 3 300 tests sous pytest ; les nouvelles règles ont été éprouvées en
+  altérant le code pour constater que les tests échouent. Le rendu a été contrôlé sur ordinateur et en
+  format téléphone (402 × 874 px) dans Chrome ; le rendu dans l'application Home Assistant sur iPhone
+  (WebKit : zoom CSS, unités de conteneur, police embarquée) reste à confirmer.
+
 ## 1.0.0-rc.26
 
 - **Un travail repris le lendemain sous un nouvel identifiant n'est plus coupé en deux** : la
