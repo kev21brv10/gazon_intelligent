@@ -5668,13 +5668,21 @@ class GazonIntelligentPanel extends HTMLElement {
     return this._a("assistant", "survie_canicule_active") === true;
   }
 
-  // Ce que le bandeau sait de l'arrosage de survie : {moment, mm}, ou null hors canicule ou sans rien à dire.
+  // Ce que le bandeau sait de l'arrosage de survie : {moment, mm, fenetre}, ou null hors canicule ou sans rien à dire.
+  // `fenetre` ({debut, fin}, minutes depuis minuit) n'existe que pour un arrosage de SOIR, et seulement si l'intégration
+  // le publie : c'est la fenêtre du rafraîchissement du soir (du coucher −30 min au coucher), que `fenetre_optimale`
+  // publie avec `watering_evening_allowed`. Pour un autre moment (matin, maintenant), aucune fenêtre n'est publiée
+  // pour la survie : on ne la devine pas (la fenêtre du matin n'est pas celle d'aujourd'hui en canicule).
   _survieBandeau() {
     if (!this._canicule()) return null;
     const brut = String(this._a("assistant", "moment") || "");
     const moment = brut && !["attendre", "none"].includes(brut) ? majuscule(MOMENTS[brut] || brut.replace(/_/g, " ")) : "";
     const mm = nombreOuNul(this._a("assistant", "quantity_mm"));
-    return moment || (mm !== null && mm > 0) ? { moment, mm: mm !== null && mm > 0 ? mm : null } : null;
+    const debut = nombreOuNul(this._a("fenetre_optimale", "watering_evening_start_minute"));
+    const fin = nombreOuNul(this._a("fenetre_optimale", "watering_evening_end_minute"));
+    const fenetre = brut === "soir" && this._a("fenetre_optimale", "watering_evening_allowed") === true
+      && debut !== null && fin !== null && debut >= 0 && fin <= 1440 && debut < fin ? { debut, fin } : null;
+    return moment || (mm !== null && mm > 0) ? { moment, mm: mm !== null && mm > 0 ? mm : null, fenetre } : null;
   }
 
   // La fenêtre d'arrosage d'aujourd'hui : le programme des graines pendant un semis, la fenêtre du matin sinon.
@@ -5718,6 +5726,10 @@ class GazonIntelligentPanel extends HTMLElement {
     const survie = this._survieBandeau();
     if (survie) {
       faits.push({ nom: "Arrosage de survie", valeur: esc(survie.moment || mmFr(survie.mm)), sous: esc(survie.moment && survie.mm !== null ? mmFr(survie.mm) : ""), repere: "survie" });
+      // La fenêtre chiffrée, quand l'intégration la publie (soir) : elle prend la place de « Fenêtre d'arrosage ».
+      if (survie.fenetre) {
+        faits.push({ nom: "Fenêtre de survie", valeur: esc(`${heureFr(survie.fenetre.debut)} à ${heureFr(survie.fenetre.fin)}`), sous: esc(survie.moment), repere: "fenetre" });
+      }
     }
     const fenetres = this._fenetresArrosage(c);
     // Pendant les graines, la fenêtre EFFECTIVE (raccourcie par la météo) est celle que l'intégration publie
@@ -5817,8 +5829,11 @@ class GazonIntelligentPanel extends HTMLElement {
       : this._fenetresArrosage(c);
     const survie = reglage ? null : this._survieBandeau();
     const canicule = reglage ? false : this._canicule();
-    // En canicule, les fenêtres des réglages ne sont pas celles d'aujourd'hui (l'intégration ne publie que le moment).
-    const arrosage = canicule ? [] : fenetresReglees;
+    // En canicule, les fenêtres des réglages ne sont pas celles d'aujourd'hui : seule la fenêtre du soir, quand
+    // l'intégration la publie (`_survieBandeau().fenetre`), est dessinée ; sinon, rien n'est deviné.
+    const arrosage = canicule
+      ? (survie?.fenetre ? [{ debut: survie.fenetre.debut, fin: survie.fenetre.fin, fort: true }] : [])
+      : fenetresReglees;
     const enCours = reglage ? false : this._arrosageEnCours();
     let vivante = "";
     if (enCours) {
@@ -5835,7 +5850,7 @@ class GazonIntelligentPanel extends HTMLElement {
     }).join("");
     const legendeArrosage = reglage
       ? `possible à partir de ${heureFr(v.arrosage_ouverture)}, idéal jusqu'à ${heureFr(v.arrosage_fin_optimale)}, au plus tard à ${heureFr(v.arrosage_fin_acceptable)}`
-      : enCours ? "en cours" : canicule ? `arrosage de survie${survie?.moment ? ` : ${minuscule(survie.moment)}` : ""}` : arrosage.length
+      : enCours ? "en cours" : canicule ? `arrosage de survie${survie?.moment ? ` : ${minuscule(survie.moment)}` : ""}${survie?.fenetre ? `, de ${heureFr(survie.fenetre.debut)} à ${heureFr(survie.fenetre.fin)}` : ""}` : arrosage.length
       ? `${graines ? "fenêtre des graines" : "fenêtre du matin"}, de ${heureFr(arrosage[0].debut)} à ${heureFr(arrosage[arrosage.length - 1].fin)}`
       : "aucune fenêtre";
 
