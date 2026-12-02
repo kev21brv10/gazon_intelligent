@@ -863,6 +863,9 @@ const ETATS_INTERVENTION = {
   blocked: "Bloqué", bloque: "Bloqué", unavailable: "Indisponible",
 };
 
+// États où l'intervention (le produit conseillé) n'a rien à dire : ni bandeau dans Produits, ni échéance.
+const ETATS_INTERVENTION_INACTIFS = ["", "unavailable", "unknown", "non_requis", "not_required", "none"];
+
 const SOURCES_ARROSAGE = {
   auto_irrigation: "Automatique", manual_irrigation: "Lancé à la main", zone_session: "Vanne ouverte à la main",
   rafraichissement_soir: "Rafraîchissement du soir", application_technique_auto: "Après un produit",
@@ -5844,9 +5847,11 @@ class GazonIntelligentPanel extends HTMLElement {
     const fuseau = this._fuseau();
     const arrosage = this._textesProchainArrosage(c);
     const tonte = this._textesProchaineTonte(c);
+    const produit = this._textesProchainProduit();
     const lignes = [
       { titre: "Prochain arrosage", icone: "mdi:sprinkler-variant", valeur: arrosage.valeur, sous: arrosage.sous, jour: jourDe(arrosage.iso, fuseau) },
       { titre: "Prochaine tonte", icone: "mdi:robot-mower", valeur: tonte.valeur, sous: tonte.sous, jour: jourDe(tonte.iso, fuseau) },
+      ...(produit ? [{ titre: "Prochain produit", icone: "mdi:flask-outline", valeur: produit.valeur, sous: produit.sous, jour: null }] : []),
     ].map((l, rang) => ({ ...l, rang, cle: l.jour ? Date.UTC(l.jour.annee, l.jour.mois - 1, l.jour.jour) : Infinity }))
       .sort((x, y) => (x.cle === y.cle ? x.rang - y.rang : x.cle < y.cle ? -1 : 1));
     const date = (l) => l.jour
@@ -6105,6 +6110,19 @@ class GazonIntelligentPanel extends HTMLElement {
       sous: statut ? `Tonte : ${esc(minuscule(libelleDe(STATUTS_TONTE, statut)))}` : "",
       iso: date || null,
     };
+  }
+
+  // Le prochain produit : son nom, son état et sa pertinence, avec les mots de l'onglet Produits. L'intégration ne publie
+  // PAS de date pour lui : l'échéance n'en a donc jamais. `null` quand il n'y a rien à conseiller ou pas de nom.
+  _textesProchainProduit() {
+    const i = (cle) => this._a("prochaine_intervention", cle);
+    const etat = String(this._s("prochaine_intervention") || "");
+    const nom = String(i("product_name") || i("produit_nom") || "").trim();
+    if (ETATS_INTERVENTION_INACTIFS.includes(etat) || !nom) return null;
+    const score = nombreOuNul(i("score"));
+    const etatTexte = `${libelleDe(ETATS_INTERVENTION, etat)}${score !== null && score > 0 ? ` · pertinence ${nombreFr(score, 0)} %` : ""}`;
+    const aide = String(i("hint") || "").trim();
+    return { valeur: esc(nom), sous: esc([etatTexte, aide].filter(Boolean).join(". ")), iso: null };
   }
 
   _tuileProchaineTonte(c) {
@@ -7823,7 +7841,7 @@ class GazonIntelligentPanel extends HTMLElement {
   _ongletProduitsHtml(c) {
     const i = (k) => this._a("prochaine_intervention", k);
     const etat = String(this._s("prochaine_intervention") || "");
-    const inactifs = ["", "unavailable", "unknown", "non_requis", "not_required", "none"];
+    const inactifs = ETATS_INTERVENTION_INACTIFS;
     const recommande = etat === "recommande" || etat === "recommended";
     const score = nombreOuNul(i("score"));
     const bandeau = inactifs.includes(etat) ? "" : `<section class="produit-bandeau ${recommande ? "" : "a-preparer"}">
