@@ -5530,10 +5530,14 @@ class GazonIntelligentPanel extends HTMLElement {
       }
     }
     const fenetres = this._fenetresArrosage(c);
-    if (fenetres?.segments.length) {
-      const f = fenetres.segments;
+    // Pendant les graines, la fenêtre EFFECTIVE (raccourcie par la météo) est celle que l'intégration publie
+    // (`watering_window_display`) : la fenêtre des réglages n'est que le repli quand elle manque.
+    const publiee = graines ? this._fenetreFr(this._a("fenetre_optimale", "watering_window_display")).replace(" → ", " à ") : "";
+    const f = fenetres?.segments || [];
+    const texteFenetre = publiee || (f.length ? `${heureFr(f[0].debut)} à ${heureFr(f[f.length - 1].fin)}` : "");
+    if (texteFenetre) {
       const faits_ = suivi && suivi.faits !== null ? `${suivi.faits === 0 ? "Aucun" : nombreFr(suivi.faits, 0)} cycle${suivi.faits > 1 ? "s" : ""} fait${suivi.faits > 1 ? "s" : ""} aujourd'hui` : "";
-      faits.push({ nom: "Fenêtre d'arrosage", valeur: esc(`${heureFr(f[0].debut)} à ${heureFr(f[f.length - 1].fin)}`), sous: esc(faits_ || (fenetres.graines ? "Fenêtre des graines" : "Fenêtre du matin")), repere: "fenetre" });
+      faits.push({ nom: "Fenêtre d'arrosage", valeur: esc(texteFenetre), sous: esc(faits_ || (graines ? "Fenêtre des graines" : "Fenêtre du matin")), repere: "fenetre" });
     }
     const auto = this._valeurEntiteReelle("arrosage_automatique");
     if (auto !== undefined) {

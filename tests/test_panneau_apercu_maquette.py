@@ -122,6 +122,26 @@ class ReperesDuBandeauTests(unittest.TestCase):
         self.assertNotIn('data-repere="cycle"', html)
         self.assertNotIn('data-repere="reserve"', html)
 
+    def test_en_sursemis_la_fenetre_effective_publiee_prime_sur_celle_des_reglages(self) -> None:
+        # Pluie annoncée : l'intégration raccourcit la fenêtre (14 h 00 au lieu des 16 h 00 réglés).
+        attrs = {**GRAINES, "fenetre_optimale": {**GRAINES["fenetre_optimale"], "watering_window_display": "08:30 - 14:00"}}
+        html = _un(quoi="reperes", mode="Sursemis", semis=SEMIS, attrs=attrs)
+        self.assertIn("Fenêtre d'arrosage 8 h 30 à 14 h 00", _texte(html, "fenetre"))
+        self.assertNotIn("16 h 00", _texte(html, "fenetre"))
+
+    def test_en_sursemis_sans_fenetre_publiee_on_retombe_sur_les_reglages(self) -> None:
+        self.assertIn("Fenêtre d'arrosage 8 h 30 à 16 h 00", _texte(_un(quoi="reperes", mode="Sursemis", semis=SEMIS, attrs=GRAINES), "fenetre"))
+
+    def test_en_sursemis_la_fenetre_publiee_s_affiche_meme_sans_reglages_charges(self) -> None:
+        attrs = {**GRAINES, "fenetre_optimale": {**GRAINES["fenetre_optimale"], "watering_window_display": "08:30 - 14:00"}}
+        html = _un(quoi="reperes", mode="Sursemis", semis=SEMIS, attrs=attrs, sansReglages=True)
+        self.assertIn("8 h 30 à 14 h 00", _texte(html, "fenetre"))
+
+    def test_hors_graines_la_fenetre_publiee_des_graines_est_ignoree(self) -> None:
+        # Mode Normal : c'est la fenêtre du matin, même si un attribut de graines traîne.
+        attrs = {"fenetre_optimale": {"watering_window_display": "08:30 - 14:00"}}
+        self.assertEqual(_texte(_un(quoi="reperes", attrs=attrs), "fenetre"), "Fenêtre d'arrosage 3 h 45 à 10 h 00 Fenêtre du matin")
+
     def test_le_compte_des_cycles_faits_s_accorde(self) -> None:
         for faits, attendu in ((0, "Aucun cycle fait aujourd'hui"), (1, "1 cycle fait aujourd'hui"), (4, "4 cycles faits aujourd'hui")):
             with self.subTest(faits=faits):
