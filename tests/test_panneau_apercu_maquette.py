@@ -1,0 +1,255 @@
+"""Aperçu et Arrosage d'après la maquette : repères du bandeau, échéances datées, carte « Le prochain arrosage ».
+
+Rien n'y est inventé : chaque repère, chaque date, chaque ligne vient d'une valeur déjà publiée, et ce qui
+n'est pas publié n'est pas dessiné. Le vrai JS est exécuté dans Node.
+"""
+
+from __future__ import annotations
+
+import html as html_module
+import json
+from pathlib import Path
+import re
+import shutil
+import subprocess
+import unittest
+
+
+ROOT = Path(__file__).resolve().parents[1]
+PANNEAU = ROOT / "custom_components" / "gazon_intelligent" / "frontend" / "gazon-intelligent-panel.js"
+NODE = shutil.which("node")
+
+SCRIPT = r"""
+const fs = require("fs");
+const vm = require("vm");
+const { chemin, cas } = JSON.parse(fs.readFileSync(0, "utf8"));
+const ctx = {
+  HTMLElement: class {},
+  customElements: { get: () => undefined, define: (nom, classe) => { ctx.Classe = classe; } },
+  console, structuredClone,
+};
+ctx.window = ctx;
+vm.createContext(ctx);
+vm.runInContext(fs.readFileSync(chemin, "utf8"), ctx);
+const REGLAGES = {
+  tonte_fenetre_ideale_debut: 600, tonte_fenetre_ideale_fin: 840,
+  tonte_soir_avant_coucher: 300, tonte_soir_apres_coucher: 30,
+  arrosage_ouverture: 225, arrosage_fin_optimale: 480, arrosage_fin_acceptable: 600,
+  graines_fenetre_debut: 510, graines_fenetre_fin: 960,
+};
+const MAINTENANT = { annee: 2026, mois: 9, jour: 17, minute: 12 * 60 };
+const sorties = cas.map((c) => {
+  const p = Object.create(ctx.Classe.prototype);
+  const attrs = c.attrs || {};
+  p._a = (cle, nom) => (attrs[cle] || {})[nom];
+  p._s = (cle) => (c.etats || {})[cle];
+  p._fuseau = () => "Europe/Paris";
+  p._toutesLesValeurs = () => (c.sansReglages ? {} : REGLAGES);
+  p._valeurEntiteReelle = () => (c.auto === null ? undefined : c.auto);  // absent = undefined, comme dans la page
+  if (c.ea) p._etatArrosage = () => c.ea;
+  const contexte = {
+    maintenant: MAINTENANT, mode: c.mode ?? "Normal",
+    semis: c.semis || null, hauteurConseillee: null,
+  };
+  if (c.quoi === "reperes") return p._reperesBandeauHtml(contexte);
+  if (c.quoi === "echeances") return p._echeancesHtml(contexte);
+  if (c.quoi === "prochain") return p._prochainArrosageCarteHtml(contexte);
+  throw new Error("quoi ?");
+});
+process.stdout.write(JSON.stringify(sorties));
+"""
+
+
+def _rendre(cas: list[dict], brut: bool = False) -> list[str]:
+    assert NODE
+    sortie = subprocess.run(
+        [NODE, "-e", SCRIPT], input=json.dumps({"chemin": str(PANNEAU), "cas": cas}),
+        capture_output=True, text=True, check=True, timeout=60,
+    )
+    # Espaces insécables → espaces simples, entités déséchappées : on lit ce que verra l'utilisateur.
+    sorties = json.loads(sortie.stdout)
+    if brut:
+        return sorties
+    return [html_module.unescape(h).replace("\u00a0", " ").replace("\u202f", " ") for h in sorties]
+
+
+def _un(**cas) -> str:
+    (html,) = _rendre([cas])
+    return html
+
+
+def _repere(html: str, nom: str) -> str:
+    m = re.search(rf'<div class="fait-jour" data-repere="{nom}">(.*?)</div>', html, re.S)
+    assert m, f"repère {nom} absent de : {html}"
+    return re.sub(r"<[^>]+>", " ", m.group(1)).split()  # type: ignore[return-value]
+
+
+def _texte(html: str, nom: str) -> str:
+    return " ".join(_repere(html, nom))
+
+
+SEMIS = {"mode": "Sursemis", "age": 3, "coupes": 0}
+GRAINES = {
+    "fenetre_optimale": {"semis_cycles_completed_today": 3, "semis_daily_cycles_target": 3, "surface_cycle_mm": 1.5,
+                         "watering_strategy": "semis_frequent"},
+    "objectif": {"sous_phase": "germination"},
+}
+
+
+@unittest.skipUnless(NODE, "Node n'est pas installé")
+class ReperesDuBandeauTests(unittest.TestCase):
+    def test_en_mode_normal_mode_reserve_fenetre_et_arrosage_automatique(self) -> None:
+        html = _un(quoi="reperes", auto=True, attrs={"etat_hydrique": {"reserve_available_ratio": 0.75, "reserve_actuelle_mm": 9},
+                                                       "reserve": {"reserve_utile_mm": 12}})
+        self.assertEqual(html.count('class="fait-jour"'), 4)
+        self.assertIn("Mode du gazon Normal", _texte(html, "mode"))
+        self.assertEqual(_texte(html, "reserve"), "Réserve du sol 75 % 9 mm sur 12 mm")
+        self.assertEqual(_texte(html, "fenetre"), "Fenêtre d'arrosage 3 h 45 à 10 h 00 Fenêtre du matin")
+        self.assertEqual(_texte(html, "auto"), "Arrosage automatique Allumé")
+
+    def test_pendant_un_sursemis_le_cycle_des_graines_remplace_la_reserve(self) -> None:
+        html = _un(quoi="reperes", auto=True, mode="Sursemis", semis=SEMIS, attrs=GRAINES)
+        self.assertEqual(_texte(html, "mode"), "Mode du gazon Sursemis Jour 3, germination")
+        self.assertEqual(_texte(html, "cycle"), "Cycle des graines 1,5 mm Objectif du jour : 3 cycles")
+        self.assertNotIn('data-repere="reserve"', html)
+        self.assertEqual(_texte(html, "fenetre"), "Fenêtre d'arrosage 8 h 30 à 16 h 00 3 cycles faits aujourd'hui")
+
+    def test_pendant_un_sursemis_sans_dose_connue_ni_cycle_ni_reserve(self) -> None:
+        # La dose du cycle n'est pas publiée : on ne la remplace pas par la réserve du sol (autre grandeur).
+        attrs = {"etat_hydrique": {"reserve_available_ratio": 0.75, "reserve_actuelle_mm": 9}, "reserve": {"reserve_utile_mm": 12},
+                 "fenetre_optimale": {"watering_strategy": "semis_frequent"}}
+        html = _un(quoi="reperes", mode="Sursemis", semis=SEMIS, attrs=attrs)
+        self.assertNotIn('data-repere="cycle"', html)
+        self.assertNotIn('data-repere="reserve"', html)
+
+    def test_le_compte_des_cycles_faits_s_accorde(self) -> None:
+        for faits, attendu in ((0, "Aucun cycle fait aujourd'hui"), (1, "1 cycle fait aujourd'hui"), (4, "4 cycles faits aujourd'hui")):
+            with self.subTest(faits=faits):
+                attrs = {**GRAINES, "fenetre_optimale": {**GRAINES["fenetre_optimale"], "semis_cycles_completed_today": faits}}
+                html = _un(quoi="reperes", mode="Sursemis", semis=SEMIS, attrs=attrs)
+                self.assertIn(attendu, _texte(html, "fenetre"))
+
+    def test_l_interrupteur_dit_l_etat_et_ouvre_la_fenetre_de_confirmation(self) -> None:
+        allume = _un(quoi="reperes", auto=True)
+        self.assertIn('role="switch" aria-checked="true"', allume)
+        self.assertIn('data-dialogue="auto"', allume)
+        self.assertIn('aria-label="Couper l\'arrosage automatique"', allume)
+        eteint = _un(quoi="reperes", auto=False)
+        self.assertIn('aria-checked="false"', eteint)
+        self.assertIn('aria-label="Allumer l\'arrosage automatique"', eteint)
+        self.assertEqual(_texte(eteint, "auto"), "Arrosage automatique Éteint")
+
+    def test_un_arrosage_automatique_inconnu_n_a_pas_de_repere(self) -> None:
+        html = _un(quoi="reperes", auto=None)
+        self.assertNotIn('data-repere="auto"', html)
+        self.assertNotIn("switch", html)
+
+    def test_sans_reglages_pas_de_fenetre_d_arrosage(self) -> None:
+        self.assertNotIn('data-repere="fenetre"', _un(quoi="reperes", auto=True, sansReglages=True))
+
+    def test_sans_aucune_valeur_rien_n_est_dessine(self) -> None:
+        self.assertEqual(_un(quoi="reperes", mode="", sansReglages=True, auto=None), "")
+
+    def test_un_nom_de_mode_n_entre_jamais_en_html_brut(self) -> None:
+        (html,) = _rendre([{"quoi": "reperes", "mode": "<img src=x onerror=1>", "auto": None, "sansReglages": True}], brut=True)
+        self.assertNotIn("<img", html)
+        self.assertIn("&lt;img", html)
+
+
+ARROSAGE_PREVU = {"genre": "prevu", "mm": 6, "fenetre": "3 h 45 → 10 h 00", "depart": {"depart": "4 h 45", "fin": "5 h 45", "jour": "demain"}}
+
+
+@unittest.skipUnless(NODE, "Node n'est pas installé")
+class EcheancesDateesTests(unittest.TestCase):
+    def test_chaque_echeance_a_son_jour_et_la_plus_proche_passe_d_abord(self) -> None:
+        html = _un(quoi="echeances", ea=ARROSAGE_PREVU,
+                   attrs={"prochain_arrosage": {"target_datetime": "2026-09-18T04:45:00+02:00"},
+                          "prochaine_tonte": {"target_date": "2026-09-22"}})
+        dates = re.findall(r'<time class="ech-date" datetime="([^"]+)"><b>(\d+)</b><span>([^<]+)</span></time>', html)
+        self.assertEqual(dates, [("2026-09-18", "18", "vendredi"), ("2026-09-22", "22", "mardi")])
+        self.assertLess(html.index("Prochain arrosage"), html.index("Prochaine tonte"))
+
+    def test_la_tonte_plus_proche_passe_avant_l_arrosage(self) -> None:
+        html = _un(quoi="echeances", ea=ARROSAGE_PREVU,
+                   attrs={"prochain_arrosage": {"target_datetime": "2026-09-25T04:45:00+02:00"},
+                          "prochaine_tonte": {"target_date": "2026-09-19"}})
+        self.assertLess(html.index("Prochaine tonte"), html.index("Prochain arrosage"))
+
+    def test_une_echeance_sans_date_garde_une_pastille_et_passe_apres_les_datees(self) -> None:
+        html = _un(quoi="echeances", ea={"genre": "retenu", "titre": "Semaine couverte"},
+                   attrs={"prochaine_tonte": {"target_date": "2026-09-22"}})
+        self.assertEqual(html.count("<time"), 1)
+        self.assertEqual(html.count('class="ech-date sans"'), 1)
+        self.assertLess(html.index("Prochaine tonte"), html.index("Prochain arrosage"))
+
+    def test_aucune_date_devinee_quand_rien_n_est_publie(self) -> None:
+        html = _un(quoi="echeances", ea={"genre": "rien", "titre": "Pas d'arrosage prévu"})
+        self.assertNotIn("<time", html)
+        self.assertEqual(html.count('class="ech-date sans"'), 2)
+        self.assertNotIn("NaN", html)
+
+    def test_l_estimation_de_l_integration_donne_la_date_de_l_arrosage(self) -> None:
+        html = _un(quoi="echeances", ea={"genre": "estime", "jour": "mercredi 23 septembre", "fenetre": ""},
+                   attrs={"prochain_arrosage": {"date_prochain_arrosage_estime": "2026-09-23"}})
+        self.assertIn('datetime="2026-09-23"><b>23</b><span>mercredi</span>', html)
+
+
+@unittest.skipUnless(NODE, "Node n'est pas installé")
+class CarteProchainArrosageTests(unittest.TestCase):
+    ATTRS = {"objectif": {"confidence_score": 90, "pluie_demain": 0.7}, "prochain_arrosage": {"target_datetime": "2026-09-18T04:45:00+02:00"}}
+
+    def _carte(self, **extra) -> str:
+        return _un(quoi="prochain", ea=ARROSAGE_PREVU, etats={"objectif": 6}, attrs=self.ATTRS, **extra)
+
+    @staticmethod
+    def _lignes(html: str) -> dict[str, str]:
+        return dict(re.findall(r"<dt>([^<]+)</dt><dd>([^<]+)</dd>", html))
+
+    def test_la_carte_donne_le_prevu_l_objectif_la_fenetre_et_la_confiance(self) -> None:
+        html = self._carte()
+        self.assertIn("<h3>Le prochain arrosage</h3>", html)
+        self.assertIn('<p class="prochain-valeur">4 h 45 → 5 h 45</p>', html)
+        self.assertEqual(self._lignes(html), {"Ce qui est prévu": "6 mm", "Objectif du jour": "6 mm",
+                                              "Fenêtre": "3 h 45 → 10 h 00", "Confiance de la décision": "90 %"})
+        self.assertIn("0,7 mm de pluie annoncés demain", html)
+
+    def test_pas_de_carte_pendant_un_arrosage_ni_sans_rien_a_dire(self) -> None:
+        self.assertEqual(_un(quoi="prochain", ea={"genre": "session", "fenetre": ""}), "")
+        self.assertEqual(_un(quoi="prochain", ea={"genre": "rien", "titre": "—", "fenetre": ""}, attrs={}), "")
+
+    def test_une_ligne_sans_valeur_n_est_pas_dessinee(self) -> None:
+        html = _un(quoi="prochain", ea={**ARROSAGE_PREVU, "fenetre": ""}, etats={"objectif": 0}, attrs={"prochain_arrosage": {}})
+        self.assertEqual(self._lignes(html), {"Ce qui est prévu": "6 mm"})
+        self.assertNotIn("prochain-note", html)
+
+    def test_une_confiance_hors_de_zero_a_cent_est_ignoree(self) -> None:
+        for score in (-5, 140, None, "abc"):
+            with self.subTest(score=score):
+                html = _un(quoi="prochain", ea=ARROSAGE_PREVU, attrs={"objectif": {"confidence_score": score}})
+                self.assertNotIn("Confiance de la décision", html)
+        html = _un(quoi="prochain", ea=ARROSAGE_PREVU, attrs={"objectif": {"confidence_score": 0}})
+        self.assertEqual(self._lignes(html)["Confiance de la décision"], "0 %")
+
+    def test_pendant_les_graines_le_prevu_est_le_nombre_de_cycles_et_leur_dose(self) -> None:
+        graines = {"faits": 1, "prevus": 4, "dose": 1.5, "fini": False, "enAttente": False, "ajustement": None,
+                   "ouverture": "8 h 30", "jour": "", "heure": "", "fenetreReduite": False, "limiteMotif": None}
+        html = _un(quoi="prochain", ea={"genre": "graines", "graines": graines, "fenetre": "8 h 30 → 16 h 00"}, attrs={})
+        self.assertEqual(self._lignes(html)["Ce qui est prévu"], "4 cycles de 1,5 mm")
+        un = _un(quoi="prochain", ea={"genre": "graines", "graines": {**graines, "prevus": 1}, "fenetre": ""}, attrs={})
+        self.assertEqual(self._lignes(un)["Ce qui est prévu"], "1 cycle de 1,5 mm")
+
+
+@unittest.skipUnless(NODE, "Node n'est pas installé")
+class InstrumentsEtMiseEnPageTests(unittest.TestCase):
+    def test_les_titres_des_instruments_et_des_echeances_ont_le_style_condense(self) -> None:
+        source = PANNEAU.read_text(encoding="utf-8")
+        self.assertIn(".tuile.reserve .tuile-titre, .tuile.risque .tuile-titre { font-family: var(--gz-police-aff);", source)
+        self.assertIn(".echeances-liste li > div > b { font-family: var(--gz-police-aff);", source)
+
+    def test_la_carte_du_prochain_arrosage_est_posee_dans_l_onglet_arrosage(self) -> None:
+        source = PANNEAU.read_text(encoding="utf-8")
+        self.assertIn('[this._prochainArrosageCarteHtml(c), "etroit", "etroit"],', source)
+
+
+if __name__ == "__main__":
+    unittest.main()
