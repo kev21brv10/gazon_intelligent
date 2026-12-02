@@ -15,7 +15,10 @@
   « N résultats », sans en cacher aucun (la limite de 8 est supprimée) ; à zéro, la page propose un mot plus
   court. Le champ garde le curseur pendant la frappe, et la famille reste dans la page, masquée, pour que les
   modifications en attente et les sections ouvertes survivent. La liste déroulante sous le champ disparaît.
-- **Vérifié** : suite complète avec 3 453 tests sous pytest (21 nouveaux, 1 réécrit) ; 21 altérations du code
+  Choisir une famille dans la liste, ou suivre « Voir » depuis la barre d'enregistrement vers un réglage en
+  erreur, sort d'abord de la recherche : ni la famille choisie ni le réglage en erreur ne restent masqués
+  derrière les résultats.
+- **Vérifié** : suite complète avec 3 457 tests sous pytest (25 nouveaux, 1 réécrit) ; 27 altérations du code
   ont toutes été détectées par les tests. Le rendu a été contrôlé dans Chrome, sur ordinateur et en format
   téléphone ; le rendu dans l'application Home Assistant sur iPhone (WebKit) reste à confirmer. Aucun
   fichier Python de l'intégration n'est modifié.

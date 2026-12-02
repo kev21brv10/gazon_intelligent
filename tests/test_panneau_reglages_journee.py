@@ -70,6 +70,32 @@ const sorties = cas.map((c) => {
     const r = { cle: "x", titre: "X", defaut: c.defaut, minimum: 0, maximum: 1000, unite: "min", genre: "nombre" };
     return JSON.stringify({ html: p._conseilHtml(r, c.valeur), attendu: ctx.valeurFr(r, c.defaut) });
   }
+  if (c.quoi === "navig") {
+    // Navigation pendant une recherche : le champ contient « vent », la famille est masquée, les résultats sont montrés.
+    const liste = { hidden: false, innerHTML: "" }, groupe = { hidden: true }, champ = { value: "vent" };
+    p.shadowRoot = {
+      querySelector: (s) => (s === "[data-liste-recherche]" ? liste : s === "[data-contenu-groupe]" ? groupe
+        : s === "#recherche-reglages" ? champ : s === ".page" ? { scrollTo() {} } : null),
+    };
+    p._rechercheReglages = c.recherche === undefined ? "vent" : c.recherche;
+    p._indexReglages = () => [];
+    p._onglet = c.depart || "arrosage";
+    p._moisChoisi = {};
+    p._donnees = { registre: {} };  // `_registre` est un accesseur : il lit `_donnees.registre`
+    p._surClicAccueil = () => false;
+    let rendus = 0;
+    p._rendre = () => { rendus += 1; };
+    if (c.action === "onglet") {
+      p._surClic({ target: { closest: (s) => (s === "[data-onglet]" ? { dataset: { onglet: "tonte" } } : null) } });
+    } else {
+      const origine = ctx.valider;
+      vm.runInContext('valider = () => ({ erreurs: { tonte_vent_bloque: "trop haut" } })', ctx);
+      p._reglage = () => ({ groupe: "tonte" });
+      p._allerALErreur();
+      ctx.valider = origine;
+    }
+    return JSON.stringify({ recherche: p._rechercheReglages, champ: champ.value, groupeCache: groupe.hidden, listeCachee: liste.hidden, onglet: p._onglet, rendus });
+  }
   // La page Réglages : on remplace ce qui n'est pas l'objet du test par des repères.
   p._donnees = { registre: { groupes: GROUPES, reglages: [] }, titre: "Pelouse test" };
   p._registre = p._donnees.registre;
@@ -271,6 +297,49 @@ class ResultatsDansLaPageTests(unittest.TestCase):
         self.assertNotIn(".recherche-resultats", css)
         self.assertNotIn("data-liste-recherche>", css)
         self.assertIn(".ruban-section .ruban-jour.reglage { padding-top: 12px; }", css)
+
+
+@unittest.skipUnless(NODE, "Node n'est pas installé")
+class SortirDeLaRechercheTests(unittest.TestCase):
+    """Une recherche en cours masque la famille : toute navigation vers une famille doit d'abord en sortir.
+
+    Relevé en revue : « Voir » (barre d'enregistrement) menait à un réglage en erreur resté invisible derrière les
+    résultats, et un clic sur la liste des familles laissait les résultats affichés par-dessus la famille choisie.
+    """
+
+    def _navig(self, **cas) -> dict:
+        return json.loads(_un(quoi="navig", **cas))
+
+    def test_un_clic_sur_une_famille_sort_de_la_recherche_et_montre_la_famille(self) -> None:
+        r = self._navig(action="onglet")
+        self.assertEqual(r["recherche"], "")
+        self.assertEqual(r["champ"], "", "le champ doit être vidé avec la recherche")
+        self.assertFalse(r["groupeCache"])
+        self.assertTrue(r["listeCachee"])
+        self.assertEqual(r["onglet"], "tonte")
+        self.assertEqual(r["rendus"], 1)
+
+    def test_voir_l_erreur_dans_la_famille_deja_ouverte_la_reaffiche_sans_redessiner(self) -> None:
+        r = self._navig(action="erreur", depart="tonte")
+        self.assertEqual(r["recherche"], "")
+        self.assertEqual(r["champ"], "")
+        self.assertFalse(r["groupeCache"], "la famille du réglage en erreur reste masquée")
+        self.assertTrue(r["listeCachee"])
+        self.assertEqual(r["rendus"], 0, "même famille : pas de redessin, la bascule suffit")
+
+    def test_voir_l_erreur_dans_une_autre_famille_change_d_onglet_et_sort_de_la_recherche(self) -> None:
+        r = self._navig(action="erreur", depart="arrosage")
+        self.assertEqual(r["onglet"], "tonte")
+        self.assertEqual(r["recherche"], "")
+        self.assertFalse(r["groupeCache"])
+        self.assertEqual(r["rendus"], 1)
+
+    def test_sans_recherche_en_cours_rien_n_est_touche(self) -> None:
+        for action in ("onglet", "erreur"):
+            with self.subTest(action=action):
+                r = self._navig(action=action, recherche="", depart="tonte")
+                self.assertEqual(r["champ"], "vent", "le champ ne doit être touché que si une recherche est en cours")
+                self.assertTrue(r["groupeCache"], "aucune bascule sans recherche")
 
 
 if __name__ == "__main__":
