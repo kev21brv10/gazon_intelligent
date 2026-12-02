@@ -1,5 +1,19 @@
 # Changelog
 
+## 1.0.0-rc.30
+
+- **Le prochain produit est la troisième échéance de l'Aperçu** : la liste des prochaines échéances,
+  qui avait l'arrosage et la tonte, ajoute le produit conseillé, comme la maquette. Elle montre son nom,
+  son état (Conseillé, À préparer) et sa pertinence, avec l'aide publiée par l'intégration, avec les mêmes
+  mots que le bandeau de l'onglet Produits.
+- **Pas de date devinée** : l'intégration ne publie pas de date pour le produit ; son entrée n'en a donc
+  jamais (pastille neutre) et passe après les échéances datées. Rien n'est affiché quand il n'y a rien à
+  conseiller (état « non requis », indisponible ou vide) ou pas de nom de produit. La liste des états sans
+  produit à conseiller est maintenant partagée avec l'onglet Produits.
+- **Vérifié** : suite complète avec 3 400 tests sous pytest ; les nouvelles règles ont été éprouvées en
+  altérant le code pour constater que les tests échouent. Le rendu a été contrôlé dans Chrome ; le rendu
+  dans l'application Home Assistant sur iPhone (WebKit) reste à confirmer.
+
 ## 1.0.0-rc.29
 
 - **Le journal d'arrosage est refait d'après la maquette** : chaque ligne montre à gauche le jour
