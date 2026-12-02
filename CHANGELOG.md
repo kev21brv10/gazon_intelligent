@@ -1,5 +1,25 @@
 # Changelog
 
+## 1.0.0-rc.31
+
+- **La pelouse est dans la barre du haut, comme la maquette** : la barre montre « Pelouse » entre le
+  titre et les pages Accueil et Réglages : une liste quand il y a plusieurs pelouses, le nom seul quand
+  il n'y en a qu'une. Avant, la liste n'apparaissait qu'à partir de deux pelouses, sans étiquette, et le
+  titre de la barre était celui de la pelouse ouverte ; il est maintenant celui du produit, « Gazon
+  Intelligent ». Le changement de pelouse fonctionne comme avant, y compris le refus tant que des
+  modifications ne sont pas enregistrées.
+- **La surface n'est jamais devinée** : elle est ajoutée au nom (« Pelouse principale, 255 m² ») pour la
+  pelouse ouverte seulement, la seule dont elle est connue, et seulement si elle est enregistrée : jamais
+  la valeur par défaut du registre ni un brouillon en cours de frappe. Les autres pelouses de la liste
+  n'ont que leur nom.
+- **Sur téléphone** : le nom seul est masqué et la liste est étroite, pour ne pas pousser « Réglages »
+  hors de la barre. Ses largeurs sont calculées sur la largeur de la page, pas celle de la fenêtre, que la
+  barre latérale de Home Assistant réduit.
+- **Vérifié** : suite complète avec 3 417 tests sous pytest ; les nouvelles règles ont été éprouvées en
+  altérant le code pour constater que les tests échouent. Le rendu a été contrôlé dans Chrome, avec une et
+  deux pelouses simulées, sur ordinateur et en format téléphone ; le rendu dans l'application Home
+  Assistant sur iPhone (WebKit) reste à confirmer.
+
 ## 1.0.0-rc.30
 
 - **Le prochain produit est la troisième échéance de l'Aperçu** : la liste des prochaines échéances,
