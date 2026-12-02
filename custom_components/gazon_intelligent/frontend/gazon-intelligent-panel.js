@@ -869,6 +869,13 @@ const SOURCES_ARROSAGE = {
   manual_force: "Forcé à la main", service: "Déclaré",
 };
 
+// Le journal : la pastille dit la catégorie en un mot (et sa teinte), le titre garde le libellé complet de la source.
+const PASTILLES_SOURCE = {
+  auto_irrigation: ["Automatique", ""], rafraichissement_soir: ["Soir", "sol"], application_technique_auto: ["Produit", "prod"],
+  manual_irrigation: ["Manuel", "eau"], zone_session: ["Manuel", "eau"], manual_force: ["Manuel", "eau"], service: ["Déclaré", "eau"],
+};
+const TITRES_SOURCE = { auto_irrigation: "Arrosage automatique" };
+
 const CAUSES_ARROSAGE = {
   hydrique: "soif du sol", rafraichissement_soir: "fraîcheur du soir",
   post_application: "incorporation du produit", arret_manuel: "arrêté à la main",
@@ -2266,18 +2273,7 @@ input[type="range"][disabled] { cursor: default; opacity: .5; }
 /* ── Journal ── */
 .session { padding: 12px 20px; border-top: 1px solid var(--gz-trait); display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 12px; }
 .session:first-child { border-top: none; }
-.session-quand { font-weight: 600; font-size: 14.5px; }
-.session-quoi { color: var(--gz-doux); font-size: 13px; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
 .session-mm { font-weight: 700; font-size: 17px; text-align: right; font-variant-numeric: tabular-nums; }
-.session-zones { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 6px; }
-.session-zone {
-  display: inline-flex; align-items: center; gap: 5px; font-size: 12.5px; font-variant-numeric: tabular-nums;
-  background: var(--gz-surface); padding: 3px 9px 3px 3px; border-radius: 999px;
-}
-.session-zone em {
-  width: 20px; height: 20px; border-radius: 7px; color: #fff; font-style: normal; font-size: 10.5px; font-weight: 700;
-  display: inline-flex; align-items: center; justify-content: center;
-}
 .session.technique .session-mm { color: var(--gz-doux); }
 .etiquette {
   font-size: 11px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase;
@@ -3048,7 +3044,7 @@ dialog.dialogue > form { display: flex; flex-direction: column; min-height: 0; m
 .accueil p, .section-tete p, .mode-detail-tete p, .mode-liens,
 .mode-action-corps > p, .liste-simple li, details.pourquoi, .vide { font-size: 13px; }
 .section-tete h3, .mode-detail-tete h3 { font-size: 16px; }
-.ligne-textes h4, .historique b, .catalogue li b, .session-quand { font-size: 14.5px; }
+.ligne-textes h4, .historique b, .catalogue li b { font-size: 14.5px; }
 .ligne-textes p, .legende li, .note, .erreur, .avertissement-reglage,
 .lecture-seule, .frise-vide, .budget-chiffres { font-size: 12.5px; }
 .ligne-textes p { overflow-wrap: anywhere; }
@@ -3066,7 +3062,7 @@ dialog.dialogue > form { display: flex; flex-direction: column; min-height: 0; m
 .jours-meteo li, .lignes-meteo li > span, .entrees-meteo { font-size: 13px; }
 .lignes-meteo li > b { font-size: 14.5px; }
 .action b { font-size: 14px; }
-.action small, .session-quoi, .historique time, .historique .meta,
+.action small, .historique time, .historique .meta,
 .catalogue li, .note-produit, .totaux, .reservoir-legende { font-size: 12px; }
 .bouton-plein, .bouton-contour { font-size: 14px; }
 .petit-bouton, .bouton-blanc { font-size: 13px; }
@@ -3085,7 +3081,7 @@ dialog.dialogue > form { display: flex; flex-direction: column; min-height: 0; m
   .accueil h2, .produit-bandeau h2 { font-size: 16.5px; }
   .en-ce-moment p { font-size: 15px; }
   .section-tete h3, .mode-detail-tete h3 { font-size: 15.5px; }
-  .ligne-textes h4, .historique b, .catalogue li b, .session-quand { font-size: 14px; }
+  .ligne-textes h4, .historique b, .catalogue li b { font-size: 14px; }
   .tuile-valeur, .etat-bandeau b, .machine-texte b { font-size: 18px; }
   .pousse-texte b { font-size: 22px; }
   .lame-carte strong { font-size: 21px; }
@@ -3107,7 +3103,7 @@ dialog.dialogue > form { display: flex; flex-direction: column; min-height: 0; m
   .accueil p, .section-tete p, .mode-detail-tete p, .mode-liens,
   .mode-action-corps > p, .liste-simple li, details.pourquoi, .vide { font-size: 12.5px; }
   .section-tete h3, .mode-detail-tete h3 { font-size: 15px; }
-  .ligne-textes h4, .historique b, .catalogue li b, .session-quand { font-size: 14px; }
+  .ligne-textes h4, .historique b, .catalogue li b { font-size: 14px; }
   .ligne-textes p, .legende li, .note, .erreur, .avertissement-reglage,
   .lecture-seule, .frise-vide, .budget-chiffres { font-size: 12px; }
   .bulle, .budget-chiffres b, .session-mm { font-size: 15px; }
@@ -3237,7 +3233,6 @@ dialog.dialogue::backdrop { background: rgba(10, 18, 12, .6); }
   background-image: repeating-linear-gradient(90deg, transparent 0, transparent calc(100% / 24), var(--gz-gazon-b) calc(100% / 24), var(--gz-gazon-b) calc(100% / 12));
 }
 .frise-rail i { top: 3px; bottom: 3px; box-shadow: 0 0 0 1.5px var(--gz-craie); }
-.session-quand { font-family: var(--gz-police-aff); font-size: 20px; font-weight: 600; letter-spacing: .01em; }
 .session-mm { font-family: var(--gz-police-aff); font-size: 28px; font-weight: 600; }
 
 /* Le débit d'une zone, modifiable d'un clic. */
@@ -3540,6 +3535,34 @@ dialog.dialogue::backdrop { background: rgba(10, 18, 12, .6); }
   .reg-contenu .ligne:has(> .ligne-tete > .bascule) > .etat-bascule { grid-column: 2; grid-row: 2; margin: 4px 0 0; }
   .reg-contenu .ligne:has(> .reglette) > .avertissement-reglage, .reg-contenu .ligne:has(> .reglette) > .erreur,
   .reg-contenu .ligne:has(> .ligne-tete > .bascule) > .avertissement-reglage { grid-column: 1 / -1; grid-row: auto; margin-left: 0; }
+}
+
+/* Journal d'arrosage, d'après la maquette : le jour à gauche, la catégorie et ce qui s'est passé au milieu, la quantité à droite. */
+.session { grid-template-columns: minmax(0, 1fr) auto; gap: 4px 16px; align-items: start; padding: 13px 20px; border-top: 1.5px dashed var(--gz-trait-fort); }
+.session:first-child { border-top: none; }
+.session-jour { grid-column: 1; grid-row: 1; }
+.session-jour b { display: block; font-family: var(--gz-police-aff); font-size: 21px; font-weight: 600; line-height: 1.1; letter-spacing: .01em; }
+.session-jour small { display: block; margin-top: 3px; font-size: 13px; color: var(--gz-doux); }
+.session-corps { grid-column: 1 / -1; grid-row: 2; min-width: 0; }
+.session-corps h4 { margin: 0; font-size: 16.5px; font-weight: 600; line-height: 1.25; }
+.session-corps p { margin: 3px 0 0; font-size: 14.5px; color: var(--gz-doux); max-width: 70ch; }
+.session .session-mm { grid-column: 2; grid-row: 1; font-family: var(--gz-police-aff); font-size: 28px; font-weight: 600; line-height: 1; text-align: right; }
+.session-mm small { font-family: inherit; font-size: .5em; font-weight: 500; color: var(--gz-doux); margin-left: 3px; }
+.session-corps .etiquette { white-space: nowrap; }
+.pastille-source { display: inline-block; margin-right: 8px; padding: 1px 9px; border-radius: 999px; font-size: 12.5px; font-weight: 500; vertical-align: 1px;
+  background: color-mix(in srgb, var(--gz-gazon-a) 16%, var(--gz-carte)); color: var(--gz-gazon-a); }
+.pastille-source.eau { background: color-mix(in srgb, var(--gz-eau) 18%, var(--gz-carte)); color: var(--gz-eau); }
+.pastille-source.sol { background: color-mix(in srgb, var(--gz-ambre) 22%, var(--gz-carte)); color: #92400e; }
+.pastille-source.prod { background: color-mix(in srgb, var(--gz-produit) 18%, var(--gz-carte)); color: var(--gz-produit); }
+:host([sombre]) .pastille-source { color: var(--gz-accent); }
+:host([sombre]) .pastille-source.eau { color: #93c5fd; }
+:host([sombre]) .pastille-source.sol { color: #fcd34d; }
+:host([sombre]) .pastille-source.prod { color: #c4b5fd; }
+@container page (min-width: 640px) {
+  .session { grid-template-columns: 112px minmax(0, 1fr) auto; }
+  .session-jour { grid-column: 1; grid-row: 1; }
+  .session-corps { grid-column: 2; grid-row: 1; }
+  .session .session-mm { grid-column: 3; grid-row: 1; }
 }
 
 /* Échelle d'ensemble (voir ECHELLE_PANNEAU). La page, la fenêtre de dialogue (hors de la page, dans la
@@ -6486,41 +6509,59 @@ class GazonIntelligentPanel extends HTMLElement {
     const tete = `<div class="section-tete"><h3>Les derniers arrosages</h3><p>Les 7 derniers jours, du plus récent au plus ancien.</p></div>`;
     if (!sessions.length) return `<section class="section">${tete}<p class="vide">Aucun arrosage ces 7 derniers jours.</p></section>`;
     const minutesTotales = sessions.reduce((s, e) => s + (e.zones || []).reduce((t, z) => t + (Number(z.duration_min) || 0), 0), 0);
-    const lignes = sessions.map((e) => {
-      // Le DÉBUT du cycle : `recorded_at` est la fermeture de la dernière vanne.
-      const instant = new Date(e.started_at || e.recorded_at);
-      const p = partiesLocales(instant, fuseau);
-      const quand = `${majuscule(dateHumaine(isoDuJour(p), c.maintenant, fuseau))} · ${heureFr(p.minute)}`;
-      const cause = String(e.watering_cause || "").toLowerCase();
-      const technique = CAUSES_TECHNIQUES.includes(cause);
-      const source = libelleDe(SOURCES_ARROSAGE, e.source);
-      const pourquoi = cause && cause !== e.source ? CAUSES_ARROSAGE[cause] || cause.replace(/_/g, " ") : "";
-      // Un cycle fractionné répète les zones : on cumule par zone et on compte les passages.
-      const parZone = new Map();
-      for (const z of e.zones || []) {
-        const cur = parZone.get(z.entity_id) || { minutes: 0, passages: 0 };
-        cur.minutes += Number(z.duration_min) || 0;
-        cur.passages += 1;
-        parZone.set(z.entity_id, cur);
-      }
-      const passages = parZone.size ? Math.max(...[...parZone.values()].map((v) => v.passages)) : 0;
-      const puces = [...parZone.entries()].map(([id, v]) => {
-        const z = zonesParSwitch.get(id);
-        const duree = v.minutes >= 1 ? dureeFr(Math.round(v.minutes)) : `${Math.round(v.minutes * 60)} s`;
-        return `<span class="session-zone"><em style="background:${z ? z.couleur : "var(--gz-doux)"}">${z ? `Z${z.numero}` : "?"}</em>${esc(z ? z.nom : id)} · ${esc(duree)}</span>`;
-      }).join("");
-      const mm = nombreOuNul(e.total_mm);
-      return `<div class="session ${technique ? "technique" : ""}">
-        <div><div class="session-quand">${esc(quand)}</div>
-          <div class="session-quoi">${esc(source)}${pourquoi ? ` · ${esc(pourquoi)}` : ""}${technique ? ` <span class="etiquette">hors budget</span>` : ""}${passages > 1 ? ` <span class="etiquette">${passages} passages</span>` : ""}</div></div>
-        <div class="session-mm">${mm !== null && mm >= 0.1 ? esc(mmFr(mm)) : "< 0,1 mm"}</div>
-        ${puces ? `<div class="session-zones">${puces}</div>` : ""}
-      </div>`;
-    }).join("");
+    const lignes = sessions.map((e) => this._sessionJournalHtml(e, c, zonesParSwitch)).join("");
     return `<section class="section">${tete}
       <div class="entete-journal"><span><b>${esc(dureeFr(Math.round(minutesTotales)))}</b> d'arrosage</span><span>${sessions.length} arrosage${sessions.length > 1 ? "s" : ""}</span></div>
       <div>${lignes}</div>
     </section>`;
+  }
+
+  // Une ligne du journal, comme la maquette : à gauche le jour et l'heure, au milieu la catégorie (pastille), ce qui
+  // s'est passé et les zones en phrase, à droite la quantité en grand. Tout vient de l'entrée publiée par
+  // l'intégration ; rien n'est deviné (pas de « graines » ni de « matin » qui ne soient dans les données).
+  _sessionJournalHtml(e, c, zonesParSwitch) {
+    const fuseau = this._fuseau();
+    const instant = new Date(e.started_at || e.recorded_at);
+    const p = partiesLocales(instant, fuseau);
+    // Le DÉBUT du cycle : `recorded_at` est la fermeture de la dernière vanne.
+    const jour = { annee: p.annee, mois: p.mois, jour: p.jour };
+    const ecart = ecartJours(jour, c.maintenant);
+    const nomJour = ecart === 0 ? "Aujourd'hui" : ecart === 1 ? "Hier" : majuscule(jourPlus(jour, 0, { weekday: "long", day: "numeric" }));
+    const fin = e.started_at && e.recorded_at ? new Date(e.recorded_at) : null;
+    const finLocale = fin && !Number.isNaN(fin.getTime()) ? partiesLocales(fin, fuseau) : null;
+    const memeJour = finLocale && finLocale.annee === p.annee && finLocale.mois === p.mois && finLocale.jour === p.jour;
+    const heures = memeJour && finLocale.minute - p.minute >= 2 ? `de ${heureFr(p.minute)} à ${heureFr(finLocale.minute)}` : heureFr(p.minute);
+    const cause = String(e.watering_cause || "").toLowerCase();
+    const technique = CAUSES_TECHNIQUES.includes(cause);
+    const source = libelleDe(SOURCES_ARROSAGE, e.source);
+    const [pastille, teinte] = PASTILLES_SOURCE[e.source] || [source, ""];
+    const titre = TITRES_SOURCE[e.source] || source;
+    const pourquoi = cause && cause !== e.source ? CAUSES_ARROSAGE[cause] || cause.replace(/_/g, " ") : "";
+    // Un cycle fractionné répète les zones : on cumule par zone et on compte les passages.
+    const parZone = new Map();
+    for (const z of e.zones || []) {
+      const cur = parZone.get(z.entity_id) || { minutes: 0, passages: 0 };
+      cur.minutes += Number(z.duration_min) || 0;
+      cur.passages += 1;
+      parZone.set(z.entity_id, cur);
+    }
+    const passages = parZone.size ? Math.max(...[...parZone.values()].map((v) => v.passages)) : 0;
+    const zones = [...parZone.entries()].map(([id, v]) => {
+      const z = zonesParSwitch.get(id);
+      const duree = v.minutes >= 1 ? dureeFr(Math.round(v.minutes)) : `${Math.round(v.minutes * 60)}\u00a0s`;
+      return `${z ? z.nom : id} ${duree}`;
+    });
+    const phrase = [pourquoi ? majuscule(pourquoi) : "", zones.length ? `${zones.join(", ")}${passages > 1 ? ` (${passages}\u00a0passages)` : ""}` : ""].filter(Boolean).join(". ");
+    const mm = nombreOuNul(e.total_mm);
+    const quantite = mm !== null && mm >= 0.1 ? `${nombreFr(mm, 1)}<small>mm</small>` : `&lt;\u00a00,1<small>mm</small>`;
+    return `<div class="session ${technique ? "technique" : ""}">
+      <div class="session-jour"><b>${esc(nomJour)}</b><small>${esc(heures)}</small></div>
+      <div class="session-corps">
+        <h4><span class="pastille-source ${teinte}">${esc(pastille)}</span>${esc(titre)}${technique ? ` <span class="etiquette">hors budget</span>` : ""}</h4>
+        ${phrase ? `<p>${esc(phrase)}</p>` : ""}
+      </div>
+      <div class="session-mm">${quantite}</div>
+    </div>`;
   }
 
   async _chargerHistorique() {
