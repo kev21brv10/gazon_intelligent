@@ -2939,6 +2939,28 @@ class DecisionResultChainTests(unittest.TestCase):
         self.assertFalse(tonte_binary_sensor.extra_state_attributes["machine_permet_tonte"])
         self.assertFalse(tonte_binary_sensor.extra_state_attributes["action_possible"])
 
+    def test_watering_history_entries_publish_the_actual_end_not_only_the_write_time(self) -> None:
+        # `recorded_at` est l'instant d'écriture (après le délai de grâce) ; `ended_at`, la fermeture réelle de la
+        # dernière vanne. Le panneau affiche « de X à Y » avec le second : il doit être publié.
+        history = [{
+            "type": "arrosage", "date": "2026-09-17", "source": "zone_session",
+            "started_at": "2026-09-17T09:00:00+02:00", "ended_at": "2026-09-17T09:44:50+02:00",
+            "recorded_at": "2026-09-17T09:45:10+02:00", "total_mm": 3.2,
+        }]
+        (entry,) = sensor._watering_history_entries(history)
+        self.assertEqual(entry["ended_at"], "2026-09-17T09:44:50+02:00")
+        self.assertEqual(entry["recorded_at"], "2026-09-17T09:45:10+02:00")
+        self.assertEqual(entry["started_at"], "2026-09-17T09:00:00+02:00")
+
+    def test_watering_history_entries_omit_an_absent_or_empty_end(self) -> None:
+        history = [
+            {"type": "arrosage", "date": "2026-09-16", "source": "auto_irrigation", "recorded_at": "2026-09-16T04:50:00+02:00"},
+            {"type": "arrosage", "date": "2026-09-17", "source": "auto_irrigation", "recorded_at": "2026-09-17T04:50:00+02:00", "ended_at": ""},
+            {"type": "arrosage", "date": "2026-09-18", "source": "auto_irrigation", "recorded_at": "2026-09-18T04:50:00+02:00", "ended_at": None},
+        ]
+        for entry in sensor._watering_history_entries(history):
+            self.assertNotIn("ended_at", entry)
+
     def test_mowing_block_history_entries_filters_sorts_and_limits(self) -> None:
         history = [
             {"type": "arrosage", "date": "2026-09-24"},

@@ -6523,11 +6523,14 @@ class GazonIntelligentPanel extends HTMLElement {
     const fuseau = this._fuseau();
     const instant = new Date(e.started_at || e.recorded_at);
     const p = partiesLocales(instant, fuseau);
-    // Le DÉBUT du cycle : `recorded_at` est la fermeture de la dernière vanne.
+    // Le DÉBUT du cycle (`started_at`) ; `recorded_at` n'est que l'instant d'écriture.
     const jour = { annee: p.annee, mois: p.mois, jour: p.jour };
     const ecart = ecartJours(jour, c.maintenant);
     const nomJour = ecart === 0 ? "Aujourd'hui" : ecart === 1 ? "Hier" : majuscule(jourPlus(jour, 0, { weekday: "long", day: "numeric" }));
-    const fin = e.started_at && e.recorded_at ? new Date(e.recorded_at) : null;
+    // La FIN réelle (`ended_at`, la dernière vanne fermée), jamais `recorded_at` : celui-ci est l'instant d'écriture
+    // dans l'historique, plus tardif (délai de grâce d'une vanne ouverte à la main, minuit parfois dépassé).
+    // Sans `ended_at` publié, on n'affiche que le début : pas de plage devinée.
+    const fin = e.started_at && e.ended_at ? new Date(e.ended_at) : null;
     const finLocale = fin && !Number.isNaN(fin.getTime()) ? partiesLocales(fin, fuseau) : null;
     const memeJour = finLocale && finLocale.annee === p.annee && finLocale.mois === p.mois && finLocale.jour === p.jour;
     const heures = memeJour && finLocale.minute - p.minute >= 2 ? `de ${heureFr(p.minute)} à ${heureFr(finLocale.minute)}` : heureFr(p.minute);
