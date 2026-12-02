@@ -1321,7 +1321,7 @@
 ## 0.97.4
 
 - **Réglages : seules les valeurs se rafraîchissent**. Le correctif 0.97.3 figeait le bandeau du
-  haut, mais Kévin a confirmé que la page bougeait encore. Cause restante : en mode Réglages, chaque
+  haut, mais il a été confirmé que la page bougeait encore. Cause restante : en mode Réglages, chaque
   mise à jour Home Assistant d'une entité suivie reconstruisait toute la page puis remettait le même
   `scrollTop`. Si une carte au-dessus changeait un peu de hauteur, le contenu lu glissait quand même.
   Maintenant, une mise à jour HA passive dans Réglages ne reconstruit plus la page : elle met à jour
@@ -1333,7 +1333,7 @@
 
 ## 0.97.3
 
-- **La page de réglages bougeait toute seule** : Kévin — « pourquoi ma page bouge tout seul » puis
+- **La page de réglages bougeait toute seule** : Signalé — « pourquoi ma page bouge tout seul » puis
   « la page descend petit à petit jusqu'au bas de la page », sur toutes les pages de réglages,
   sans rien toucher. Cause : le bandeau en tête de page (mode, hauteur conseillée, fenêtre,
   soleil...) est nourri par le moteur de décision, recalculé à chaque cycle du coordinateur
@@ -1347,7 +1347,7 @@
 
 ## 0.97.2
 
-- **Trois profils de gazon** (au lieu d'un seul) : Kévin voulait plusieurs profils qui changent
+- **Trois profils de gazon** (au lieu d'un seul) : la demande portait sur plusieurs profils qui changent
   la « Valeur conseillée ». Le raccourci « Gazon d'ornement » devient un choix entre trois profils
   cohérents, chacun ajustant deux leviers agronomiques — la hauteur/fréquence de tonte et la
   confiance dans la pluie annoncée (`arrosage_sensibilite_pluie`) — sans jamais toucher aux
@@ -1370,14 +1370,14 @@
 
 ## 0.97.1
 
-- **Mon installation, classée par thème** : Kévin — « range les par groupe, par exemple tondeuse,
+- **Mon installation, classée par thème** : Demande — « range les par groupe, par exemple tondeuse,
   arrosage ». Les cartes de l'onglet (arroseurs, tondeuse, pilotage automatique et son garage,
   capteurs branchés, alertes et notifications) portaient déjà chacune un titre, mais se
   suivaient sans repère commun. Un intitulé de groupe (Arrosage / Tondeuse / Capteurs branchés /
   Alertes et notifications) précède désormais chaque paquet de cartes. La carte « Les
   interrupteurs », qui mélangeait des réglages d'arrosage et de tondeuse, est scindée en deux :
   une par groupe.
-- **Noms de zone tronqués sur téléphone** : Kévin — « vérifie l'affichage, le visuel peut être
+- **Noms de zone tronqués sur téléphone** : Demande — « vérifie l'affichage, le visuel peut être
   mieux sur mobile ». Le graphique « Les 24 dernières heures » de l'accueil affichait « Zone 1
   A… » à 375 px de large (colonne de 70 px face au nom complet de l'entité, ex. « Zone 1
   Arrosage ») — trouvé en parcourant les six onglets de l'accueil sur téléphone. La colonne
@@ -1389,7 +1389,7 @@
 
 ## 0.97.0
 
-Nouveautés de l'étape 7 (Codex), revues et complétées par Claude.
+Nouveautés de l'étape 7 revues et complétées.
 
 - **Pilotage natif de la tondeuse et garage optionnel** (`mower_control.py`) : un moteur pur décide
   d'une unique action, le coordinateur l'exécute selon le mode choisi dans Réglages → Mon
@@ -1403,14 +1403,14 @@ Nouveautés de l'étape 7 (Codex), revues et complétées par Claude.
   fort de station (`docked`/charge), jamais sur un `idle` ou une estimation ; sans volet configuré,
   ce sous-système reste entièrement inerte. Sept nouveaux réglages sensibles (batterie minimale,
   délai anti-double-commande, délais d'ouverture/fermeture du garage).
-  **Revue Claude** : un défaut réel a été trouvé et corrigé avant tout déploiement — la fonction
+  **Revue** : un défaut réel a été trouvé et corrigé avant tout déploiement — la fonction
   plantait (`UnboundLocalError`) dès qu'un garage était configuré, la tondeuse fermement à quai, le
   gazon n'autorisant plus de départ, et le garage ni ouvert ni en cours d'ouverture (typiquement un
   garage déjà refermé) ; aucun test ne couvrait ce chemin. Un banc de mutations dédié a ensuite
   trouvé 5 trous de couverture supplémentaires (entité tondeuse invalide, drapeaux
   dehors/retour/tonte non testés indépendamment de l'état brut du cloud constructeur, attente sur
   garage en cours d'ouverture) : les six comblés, **23 mutants sur 23** tués.
-  Migration prévue avec Kévin : déployer d'abord Désactivé, observer, puis désactiver les deux
+  Migration prévue : déployer d'abord Désactivé, observer, puis désactiver les deux
   pilotes Node-RED existants (« Tondeuse Gazon Intelligent », « Tondeuse New ») avant d'activer un
   premier départ/retour surveillé.
 - **Profil Gazon d'ornement** : un raccourci prépare les valeurs recommandées pour une pelouse
@@ -1436,36 +1436,36 @@ Nouveautés de l'étape 7 (Codex), revues et complétées par Claude.
 - **Vérifié** : **2 067 tests** (63 réglages, 21 sensibles), Ruff, Mypy sur **53 fichiers**
   (`mower_control.py`/`mower_control_constants.py` ajoutés au périmètre mypy, oubliés par la
   passe initiale), syntaxe
-  JavaScript et `git diff --check`. Six mutations Codex détectées sur le profil d'ornement et la
+  JavaScript et `git diff --check`. Six mutations détectées sur le profil d'ornement et la
   rédaction des notifications (urgence masquée la nuit, sensibilité pluie neutralisée, pompe
   introduite dans le profil d'ornement, source IA neutralisée, repli factuel supprimé, filtrage
-  exécuté après l'appel IA) + banc dédié de Claude sur `mower_control.py` (23 mutants sur 23,
+  exécuté après l'appel IA) + banc dédié sur `mower_control.py` (23 mutants sur 23,
   après correction du plantage et ajout des 6 tests manquants).
 
 ## 0.96.5
 
-2031 tests verts. **Six nouveautés de la même nuit (Codex), revues et complétées par Claude** : le risque fongique tient compte de la durée d'humectation du feuillage, le verrou de sécurité de l'arrosage se lève sans changer de mode, la pastille de tonte est plus claire, la projection de tonte ne recule plus quand une phase de graines est masquée, les notifications ont un niveau minimal et des heures calmes, et un nouveau réglage ajuste la confiance dans la pluie prévue.
+2031 tests verts. **Six nouveautés de la même nuit revues et complétées** : le risque fongique tient compte de la durée d'humectation du feuillage, le verrou de sécurité de l'arrosage se lève sans changer de mode, la pastille de tonte est plus claire, la projection de tonte ne recule plus quand une phase de graines est masquée, les notifications ont un niveau minimal et des heures calmes, et un nouveau réglage ajuste la confiance dans la pluie prévue.
 
-### Risque fongique cumulé (Codex)
+### Risque fongique cumulé
 
 - Une nouvelle fonction pure (`update_fungal_wetness_state`) suit combien de temps le feuillage reste humide en continu, sans inventer les trous de mesure : un redémarrage de plusieurs heures ne compte pas comme du temps humide, et une lecture « inconnue » casse la continuité plutôt que de la deviner. Douze heures d'humidité continue relèvent la pression fongique, six heures la relèvent un peu.
 - Persisté et restauré au redémarrage, comme les deux autres hystérésis du même fichier (`amortir_niveau_risque`, `palier_et0_stress`).
 
-### Lever le verrou de sécurité, séparé du retour au mode Normal (Codex)
+### Lever le verrou de sécurité, séparé du retour au mode Normal
 
 - Nouveau bouton et service `clear_irrigation_safety_lock` : après vérification physique des vannes, le verrou se lève sans changer le mode du gazon. Refusé si une zone arrose encore. Avant, la seule façon documentée de lever le verrou était « Retour au mode normal » — un bouton qui change aussi le mode actif, pour un geste qui ne devrait concerner que la sécurité des vannes.
 - Deux correctifs de concurrence sur l'arrêt d'arrosage : le statut et l'erreur d'une session s'écrivent maintenant *avant* la première sauvegarde (sinon un redémarrage juste après aurait pu restaurer une session en échec comme terminée) ; l'attente de finalisation lors d'un arrêt est bornée à 30 s et protégée (`asyncio.shield`) — un stockage bloqué ne fait plus pendre l'arrêt, et ne tue jamais la finalisation en cours.
 
-### Tonte : une pastille plus claire, une projection qui ne recule plus (Codex)
+### Tonte : une pastille plus claire, une projection qui ne recule plus
 
 - Les deux badges « Gazon permet-il / Machine peut-elle » se lisaient parfois comme contradictoires ; une pastille unique (« pelouse prête / prête avec précaution / à surveiller / tonte à éviter / pas prête ») résume désormais le verdict du gazon, la disponibilité du robot restant un badge séparé.
 - Prochaine tonte projetée : quand un Semis ou Sursemis encore actif est temporairement masqué par une phase prioritaire (un Traitement, par exemple), la projection reculait puis avançait de nouveau quand la phase masquée redevenait dominante. Un plancher retient désormais la date que les graines encore actives imposent, même masquées.
 
-### Notifications : niveau minimal et heures calmes (Codex)
+### Notifications : niveau minimal et heures calmes
 
 - Un niveau minimal (Tout recevoir / Important / Urgences seulement) et des heures calmes filtrent ce qui arrive sur le téléphone, en plus de Veille intelligente / Choix manuel.
 
-### Sensibilité à la pluie prévue (Codex, complété par Claude)
+### Sensibilité à la pluie prévue
 
 - Nouveau réglage `arrosage_sensibilite_pluie` (Prudente ×1,25 / Équilibrée ×1,0 / Économe ×0,75), qui ajuste les seuils de pluie prévue dans `guidance._rain_signals`. Prudente protège davantage le gazon (il faut plus de pluie annoncée pour reporter l'arrosage) ; Économe fait confiance à la prévision plus tôt, au prix d'un peu plus de risque.
 - **Complété** : le réglage était bien câblé mais sans preuve — ni listé dans le test des réglages sensibles, ni couvert par le test qui exige un scénario prouvant qu'il change vraiment la décision (la règle que ce projet impose à chaque réglage). Les deux sont comblés : un scénario à 3,5 mm de pluie montre Économe reporter l'arrosage (« pluie prévue suffisante ») là où le réglage par défaut et Prudente arrosent normalement.
@@ -1477,7 +1477,7 @@ Nouveautés de l'étape 7 (Codex), revues et complétées par Claude.
 
 ## 0.96.4
 
-2001 tests verts. **Une recherche pour retrouver un réglage, où qu'il vive.** Kévin, le 18/09 : « dans les réglages, range tout correctement, j'ai du mal à m'y retrouver et à savoir à quoi ça correspond, même si c'est déjà bien fait ».
+2001 tests verts. **Une recherche pour retrouver un réglage, où qu'il vive.** Demande du 18/09 : « dans les réglages, range tout correctement, j'ai du mal à m'y retrouver et à savoir à quoi ça correspond, même si c'est déjà bien fait ».
 
 - **Nouvelle barre de recherche**, visible en haut de la page Réglages quel que soit l'onglet ouvert : tape un mot (« vent », « hauteur », « graines »…) et les réglages qui correspondent apparaissent, chacun avec son chemin complet (« Tonte › Le vent »). Un clic bascule sur le bon onglet, fait défiler jusqu'au réglage et le fait brièvement ressortir.
 - Chaque réglage réel de `reglages.py` (55 réglages + le type de sol) est cherchable, y compris ceux qui n'ont pas de section dédiée (le type de sol, propre à l'onglet « Mon installation »). Recherche insensible aux accents et aux majuscules, comme celle qui existait déjà pour brancher une entité météo — même principe, pas une nouvelle idée.
@@ -1486,7 +1486,7 @@ Nouveautés de l'étape 7 (Codex), revues et complétées par Claude.
 
 ## 0.96.3
 
-1990 tests verts. **L'ajustement météo des cycles de graines (Semis et Sursemis) ne clignote plus.** Kévin, le 18/09 : « vérifie la météo avec l'arrosage du mode semis et sursemis, il faut que ça fonctionne comme une horloge, simule tous les scénarios ».
+1990 tests verts. **L'ajustement météo des cycles de graines (Semis et Sursemis) ne clignote plus.** Demande du 18/09 : « vérifie la météo avec l'arrosage du mode semis et sursemis, il faut que ça fonctionne comme une horloge, simule tous les scénarios ».
 
 - **Correctif** : `daily_cycles_target`, la dose du cycle et l'espacement entre cycles réagissaient à chaque seuil météo (température, ETP, vent, humidité, pluie de demain) sans aucune marge. Simulé : une prévision qui oscille de ±0,3 °C autour de 28 °C faisait basculer le nombre de cycles cible à chaque lecture, et sautait le prochain cycle annoncé de 75 minutes (12 h 15 ↔ 11 h 00) sans que rien n'ait vraiment changé dehors.
 - Même défaut, même remède que l'hystérésis du risque de germination et la bande morte du palier d'ET0 (0.96.1) : entrer dans un état chaud/sec ou humide/frais reste immédiat (un vrai coup de chaleur n'attend pas), mais en sortir demande une marge — sinon la sortie se ferait sur le seuil qui vient de faire entrer, et le clignotement reviendrait par la porte d'à côté.
@@ -1495,7 +1495,7 @@ Nouveautés de l'étape 7 (Codex), revues et complétées par Claude.
 
 ## 0.96.2
 
-1982 tests verts. **La page dit les besoins du mode actif, pour tous les modes — pas seulement Semis et Sursemis.** Kévin, le 18/09 : « quand je suis en semis ou sursemis ou autre, il faudrait que la page bascule sur les besoins de chaque mode ».
+1982 tests verts. **La page dit les besoins du mode actif, pour tous les modes — pas seulement Semis et Sursemis.** Demande du 18/09 : « quand je suis en semis ou sursemis ou autre, il faudrait que la page bascule sur les besoins de chaque mode ».
 
 - Le bandeau « En ce moment » et l'intro des Réglages affichaient déjà l'étape, la dose et la fenêtre des graines en Semis/Sursemis. Les **modes produit** (Traitement, Fertilisation, Biostimulant, Agent Mouillant, Scarification) et l'**Hivernage** ont maintenant le même traitement : combien de jours il reste au mode, son besoin propre (« Le foliaire reste au sec », « La pluie prévue peut incorporer »…), et l'état de la tonte.
 - **Correctif préalable** : le nombre de jours écoulés et restants d'un mode (`phase_age_days`, `jours_restants`, `date_fin`) était calculé par le moteur mais n'était publié sur aucun capteur — seul l'équivalent pour les graines l'était. Publié sur « Phase dominante ».
@@ -1504,22 +1504,22 @@ Nouveautés de l'étape 7 (Codex), revues et complétées par Claude.
 
 ## 0.96.1
 
-1974 tests verts. **En Semis et Sursemis, le prochain arrosage est le prochain cycle de graines, ses cycles se répartissent sur toute la fenêtre, et les notifications ont une Veille intelligente.** Kévin, le 17/09 : « je suis en sursemis et il me dit des trucs comme ça : Prochain arrosage : dimanche 20 septembre ».
+1974 tests verts. **En Semis et Sursemis, le prochain arrosage est le prochain cycle de graines, ses cycles se répartissent sur toute la fenêtre, et les notifications ont une Veille intelligente.** Demande du 17/09 : « je suis en sursemis et il me dit des trucs comme ça : Prochain arrosage : dimanche 20 septembre ».
 
-### Le prochain arrosage des graines (Claude)
+### Le prochain arrosage des graines
 
 - **Correctif** : la date annoncée était l'estimation du régime Normal (les jours avant que la réserve du sol atteigne son seuil, pour un arrosage profond à l'aube). Les graines sont arrosées chaque jour : le prochain cycle partait le lendemain à 8:30. En Semis et Sursemis, l'intégration annonce désormais aujourd'hui tant que des cycles restent à faire dans la fenêtre des graines, sinon demain (`date_prochain_arrosage_estime`). Le régime Normal garde son estimation.
 - **Correctif** : le suivi des cycles de graines n'arrivait à aucun capteur. Ses neuf attributs (`semis_followup_state`, `semis_followup_due_at`, `semis_cycles_completed_today`, `semis_cycles_remaining_today`…) étaient calculés pour la décision, mais valaient toujours vide une fois publiés. Ils sont maintenant publiés sur « Fenêtre optimale ».
 - **La page** dit où en sont les graines : « Graines : c'est fini pour aujourd'hui. Prochain cycle demain dès 8 h 30 », ou « Prochain cycle de graines vers 12 h 30 (2 cycles faits sur 3) ». L'attente normale entre deux cycles ne s'affiche plus « Bloqué ». Un vrai blocage (vent, pluie, froid) reste affiché comme tel.
 - **Aperçu local** : il se remplit avec un relevé réel de Home Assistant (états et attributs, options, réglages, fiches produit, historique des vannes), sans rien qui situe la maison. Les familles d'alertes y sont enregistrées, et « Tout remettre » revient aux réglages de la maison.
 
-### Répartition des cycles et « vrai » prochain arrosage (Codex, relu)
+### Répartition des cycles et « vrai » prochain arrosage (relu)
 
 - **Les cycles de graines se répartissent sur toute la fenêtre** au lieu de se tasser au début : le premier part à l'ouverture, le dernier une heure avant la fermeture, les intermédiaires à intervalles réguliers (exemple avec 08:30-16:00 : 2 cycles → 08:30 et 15:00 ; 3 → 08:30, 11:45, 15:00 ; 4 → 08:30, 10:40, 12:50, 15:00). Le minimum agronomique du stade (120 min en germination) reste prioritaire, et le coordinateur comme le capteur « Prochain arrosage » lisent les mêmes créneaux — vérifié que la vraie vanne suit exactement ce que la page annonce, pas seulement l'affichage.
 - Une fois les cycles du jour terminés, « Prochain arrosage » affiche désormais la date **et l'heure** du premier créneau du lendemain, recalculées avec les réglages courants, au lieu de retomber sur « Non requis ».
 - La page de réglages Graines affiche un aperçu « Départs prévus » qui suit en direct la fenêtre et le nombre de cycles choisis.
 
-### Notifications : Veille intelligente et réglages sensibles (Codex, relu)
+### Notifications : Veille intelligente et réglages sensibles (relu)
 
 - **Veille intelligente** (nouveau, à côté du choix manuel existant) : les quatre familles restent toujours surveillées, mais seules les informations calmes (cycle suspendu ou rattrapé normalement, mesures revenues) restent dans les notifications de Home Assistant sans déranger le téléphone ; un vrai problème (verrou, tondeuse en erreur, cycle manqué, mesures manquantes) part toujours. La partie IA s'appelle désormais **Conseiller Gazon**.
 - **13 réglages sensibles** (4 tonte, 5 arrosage, 3 graines, 1 modes) affichent un avertissement sous le curseur ; ce sont de vrais réglages du registre, bornés et testés, pas de simples curseurs visuels. Les invariants de sécurité (verrou de vanne, priorités entre modes, gardes de panne…) restent non réglables.
@@ -1534,20 +1534,20 @@ Nouveautés de l'étape 7 (Codex), revues et complétées par Claude.
 
 ## 0.96.0
 
-1940 tests verts. **Les cycles des graines suivent la météo, les alertes se choisissent par famille, l'onglet Modes est refait, et un point de rosée branché sur la rosée est ignoré.** Déployé le 17/09 à la demande de Kévin (« fais ce qu'il faut et déploie »), en pleine germination : cette version change des décisions du moteur.
+1940 tests verts. **Les cycles des graines suivent la météo, les alertes se choisissent par famille, l'onglet Modes est refait, et un point de rosée branché sur la rosée est ignoré.** Déployé le 17/09 sur demande (« fais ce qu'il faut et déploie »), en pleine germination : cette version change des décisions du moteur.
 
-### Les graines suivent la météo (passe de Codex)
+### Les graines suivent la météo (passe de revue)
 
 - **Le nombre de cycles réglé est celui d'une météo normale.** Avant, il servait de minimum : la météo pouvait réduire la dose, jamais le nombre de cycles.
   - Temps humide (air à 70 % ou plus), pluie tombée ou annoncée pour le lendemain (plus de 0,5 mm), ou temps frais et peu évaporant (14 °C au plus et évaporation d'au plus 2 mm) : **un cycle de moins**, et une dose réduite.
   - Temps chaud (28 °C, mesurés ou prévus dans la journée), évaporation d'au moins 4 mm, vent d'au moins 12 km/h ou air sec (45 % au plus) : **un cycle de plus**, et une dose plus forte.
   - Toujours dans la limite des créneaux de la fenêtre. La pluie suffisante, le sol humide, le froid de germination et le vent au-delà de la limite gardent leurs blocages.
-  - Germination par défaut : 3 cycles en météo normale (de 2 à 4). Avec les réglages de Kévin (4 cycles, ouverture à 8:30) : 4 cycles à 8:30, 10:30, 12:30 et 14:30 ; 3 par temps humide ou frais.
+  - Germination par défaut : 3 cycles en météo normale (de 2 à 4). Avec les réglages de l'installation de référence (4 cycles, ouverture à 8:30) : 4 cycles à 8:30, 10:30, 12:30 et 14:30 ; 3 par temps humide ou frais.
 - **Le vent du jardin fait foi** pour les graines et le risque du gazon ; la prévision ne sert que s'il manque. Le 17/09, la prévision annonçait 14,4 km/h contre 3,2 km/h mesurés au jardin.
 - **L'espacement se compte depuis le début du cycle précédent**, pas depuis sa fin : un cycle de 10:00 à 10:21 place le suivant à 12:00, et le dernier ne sort plus de la fenêtre.
 - **Température minimale d'arrosage après une scarification** : un réglage (12 °C par défaut, de 5 à 20 °C). 55 réglages.
 
-### Les alertes (passe de Codex, relue)
+### Les alertes (passe de revue, relue)
 
 - **Quatre familles, chacune cochable** (Réglages → Mon installation → Alertes et conseils) : arrosage et graines, sécurité de l'arrosage (une vanne qui ne se ferme pas), capteurs et météo, tondeuse. Toutes cochées par défaut. Décochée, une famille retire sa trace et oublie ses retards.
 - **Nouvelle alerte « Tondeuse : erreur détectée »**, une fois par code d'erreur, retirée au retour à la normale.
@@ -1562,7 +1562,7 @@ Nouveautés de l'étape 7 (Codex), revues et complétées par Claude.
   - pour un mode lié à un produit, « J'ai mis un produit » en premier (la fenêtre s'ouvre sur un produit de ce type), puis « Passer en … sans produit » ;
   - pour les autres modes, « Passer en mode … » ;
   - sur le mode du moment, le jour depuis le semis et « Revenir au mode Normal », avec l'avertissement que le suivi est effacé.
-- Les fiches des produits de ce type restent en dessous (passe de Codex). Sur téléphone, les modes tiennent en trois colonnes. Les boutons centrent leur icône avec le texte.
+- Les fiches des produits de ce type restent en dessous (passe de revue). Sur téléphone, les modes tiennent en trois colonnes. Les boutons centrent leur icône avec le texte.
 - Relu avant livraison :
   - l'hivernage ne bloque pas l'arrosage automatique **en cas de sécheresse prolongée**, alors que la page le disait toujours bloqué ;
   - la phrase d'un mode ne répète plus ses règles ;
@@ -1592,7 +1592,7 @@ Nouveautés de l'étape 7 (Codex), revues et complétées par Claude.
 
 ### Changer une entrée sur la page
 
-- **Onglet Météo → « Tes entrées »** : « Changer » (ou « Brancher ») sur chaque ligne, pour les administrateurs. Demandé par Kévin le 17/09.
+- **Onglet Météo → « Tes entrées »** : « Changer » (ou « Brancher ») sur chaque ligne, pour les administrateurs. Demandé le 17/09.
 - La fenêtre ne liste que les entités que l'intégration sait lire. Viennent d'abord celles des appareils déjà branchés, puis celles dont le nom annonce le rôle, puis les autres. Pour chacune : sa valeur, son appareil, et si elle est déjà lue ailleurs. Une recherche par nom prend le relais au-delà de 60 entités. « Aucune » retire une entrée facultative.
 - **Les règles**, dans `sources.refus`, revérifiées par le serveur à l'enregistrement :
   - **le domaine** (une entité météo pour l'entité météo, un capteur pour le reste) ;
@@ -1631,7 +1631,7 @@ Nouveautés de l'étape 7 (Codex), revues et complétées par Claude.
 
 ### Correctifs
 
-- **La page remontait en haut pendant qu'on la faisait défiler** (signalé par Kévin le 17/09).
+- **La page remontait en haut pendant qu'on la faisait défiler** (signalé le 17/09).
   - La cause : à chaque mise à jour, la page est redessinée, et les cases neuves n'ont pas encore leur hauteur. Mesuré dans l'onglet Météo : la page tombait de 3 688 à 1 671 px le temps de les mesurer, et le défilement reculait d'autant (de 1 500 à 1 091 px), avant d'être remis en place. Pendant un défilement en cours, cette remise en place ne tenait pas : la page restait en haut.
   - L'onglet Météo, redessiné à chaque relevé de la station, rendait le défaut fréquent.
   - Désormais, la page garde sa hauteur pendant le rendu, et chaque case reprend d'abord la hauteur de celle qu'elle remplace.
@@ -1822,7 +1822,7 @@ Nouveautés de l'étape 7 (Codex), revues et complétées par Claude.
 
 ### Pourquoi deux modes
 
-- **La question de Kévin (16/09/2026).** « Pour le sursemis, la pelouse déjà implantée continue à pousser. » Le mode Sursemis traitait pourtant tout le gazon comme un semis sur terrain nu :
+- **La question du 16/09/2026.** « Pour le sursemis, la pelouse déjà implantée continue à pousser. » Le mode Sursemis traitait pourtant tout le gazon comme un semis sur terrain nu :
   - tonte interdite 25 jours ;
   - pousse estimée nulle ;
   - hauteur plancher de 7,5 cm.
@@ -1850,7 +1850,7 @@ Nouveautés de l'étape 7 (Codex), revues et complétées par Claude.
   - au moins 5 jours d'écart entre deux tontes (0,35 cm/j en septembre, soit environ 6 jours pour passer de 4 à 6 cm) ;
   - seuil de score assoupli à 65, comme la reprise d'un semis.
 - **Le gazon en place pousse au rythme du mois** : 0,35 cm/j en septembre, 0,25 cm/j en octobre.
-- **Hauteur conseillée** : 4,0 cm (Purdue : 1,5 in), puis 4,5 cm après deux coupes des plantules (arbitrage de Kévin). Cette consigne remplace la hauteur du mois, bonus de phase et de chaleur compris. Seule la règle du tiers peut la relever.
+- **Hauteur conseillée** : 4,0 cm (Purdue : 1,5 in), puis 4,5 cm après deux coupes des plantules (arbitrage). Cette consigne remplace la hauteur du mois, bonus de phase et de chaleur compris. Seule la règle du tiers peut la relever.
 - **Score de tonte** : le Sursemis prend le bonus ordinaire des phases (+18) au lieu de +45. Avec +45, une journée ordinaire de sursemis dépassait le seuil : la tonte, autorisée sur le papier, aurait été refusée par le score.
 - **Statut « interdite »** : seulement pendant la levée. Après, un refus vient de la météo ou du gazon, et le statut le dit.
 - **Transition de l'arrosage** (en Reprise) : en sursemis, seules comptent les tontes qui coupent des plantules, à partir de leur première coupe. Les tontes du gazon en place, dès J8, ne disent rien de leur installation.
@@ -1867,7 +1867,7 @@ Nouveautés de l'étape 7 (Codex), revues et complétées par Claude.
 
 ### Au passage
 
-- **Fenêtre d'arrosage affichée pendant un semis** : les jours où le cycle de surface était bloqué (froid, pluie), les capteurs publiaient la fenêtre du matin standard, 03:45 → 10:00, alors qu'aucun arrosage n'a lieu à l'aube en semis. Les sorties anticipées de `compute_action_guidance` (pluie active, objectif nul) gardaient les bornes du matin. Elles prennent désormais celles du semis dès le début du calcul : 10:00 → 17:00, ou 16:00 après une pluie. Constaté en vérifiant une analyse transmise par Kévin.
+- **Fenêtre d'arrosage affichée pendant un semis** : les jours où le cycle de surface était bloqué (froid, pluie), les capteurs publiaient la fenêtre du matin standard, 03:45 → 10:00, alors qu'aucun arrosage n'a lieu à l'aube en semis. Les sorties anticipées de `compute_action_guidance` (pluie active, objectif nul) gardaient les bornes du matin. Elles prennent désormais celles du semis dès le début du calcul : 10:00 → 17:00, ou 16:00 après une pluie. Constaté en vérifiant une analyse transmise.
 - Le message d'espacement entre deux tontes disait « laisse un jour de repos » quel que soit l'écart réel. Il donne maintenant le nombre de jours et la date.
 
 ### Tests
@@ -1906,14 +1906,14 @@ Nouveautés de l'étape 7 (Codex), revues et complétées par Claude.
 
 ### Partir pour finir avant le lever, plus partir à 03:45
 
-- **Étape 2 de la recommandation sur l'humidité.** Arbitrage de Kévin, 15/09/2026. Les sources agronomiques recommandent d'arroser juste avant le lever du soleil : l'eau tombe sur la rosée, et le feuillage sèche dans la journée.
+- **Étape 2 de la recommandation sur l'humidité.** Arbitrage du 15/09/2026. Les sources agronomiques recommandent d'arroser juste avant le lever du soleil : l'eau tombe sur la rosée, et le feuillage sèche dans la journée.
 - **Le problème.** L'arrosage partait dès l'ouverture de la fenêtre (03:45) et finissait vers 04:50, bien avant l'aube. La nuit, l'évapotranspiration est quasi nulle : partir plus tard ne coûte rien au sol.
 - **La règle** (`coordinator_irrigation.plan_morning_departure`) :
   - la fin visée est **15 min avant le lever du soleil** ;
   - le départ ne précède **jamais l'ouverture de la fenêtre** : un cycle trop long pour tenir part à 03:45 et finit plus tard ;
   - la durée compte les **pauses entre passages** et la **minute entamée** (66,5 min comptent pour 67).
 - **Exemple.** Lever 07:34, cycle de 63,5 min : départ 06:15, fin 07:19.
-- **Pas de plafond lié à la tonte.** Un premier jet, jamais déployé, finissait au plus tard à 07:00 pour que le délai de reprise de 180 min tombe à 10:00. La prémisse était fausse : après ce délai, le ressuyage estimé retient encore la tonte, 4 à 6 h après la fin de l'arrosage en sol limoneux (5 h le 11/09, près de 4 h le 13/09 : fin 09:59, tonte autorisée à 13:45, relevés sur l'installation). Kévin a choisi de **tondre plus tard** et d'élargir les fenêtres de tonte.
+- **Pas de plafond lié à la tonte.** Un premier jet, jamais déployé, finissait au plus tard à 07:00 pour que le délai de reprise de 180 min tombe à 10:00. La prémisse était fausse : après ce délai, le ressuyage estimé retient encore la tonte, 4 à 6 h après la fin de l'arrosage en sol limoneux (5 h le 11/09, près de 4 h le 13/09 : fin 09:59, tonte autorisée à 13:45, relevés sur l'installation). Le choix a été de **tondre plus tard** et d'élargir les fenêtres de tonte.
 - **Sans lever du soleil connu** (`sun.sun` absent), l'arrosage part à l'ouverture, comme avant.
 - **Exemptés, au lancement comme à l'affichage** : le semis (cycles espacés), l'incorporation post-produit, le rafraîchissement du soir et la détresse tondeuse. Ils vivent dans une seule condition (`_morning_departure_exempt`). Avant, la publication les ignorait : un semis qui part à l'ouverture se voyait annoncer un départ calé.
 - **Latence mesurée.** La marge de 15 min couvre surtout le retard au lancement (jusqu'à 2 min) et un objectif qui monte pendant l'attente. Les vannes, elles, ne rallongent un cycle que de 0,3 s.
@@ -1955,18 +1955,18 @@ Nouveautés de l'étape 7 (Codex), revues et complétées par Claude.
 - **Carte** : le soir d'un changement d'heure, « Demain » s'affichait comme une date (voir carte 0.30.0).
 - **Deux affirmations fausses corrigées** dans les commentaires : la cause de l'arrondi à la minute (voir plus haut) et la durée du crépuscule civil.
 
-### Fin de cycle et arrêt manuel (Codex, points D1, C10, C11 de la revue du 15/09)
+### Fin de cycle et arrêt manuel (points D1, C10, C11 de la revue du 15/09)
 
 - **Une session dont l'eau est déjà enregistrée est close, même s'il reste un segment en attente** (`coordinator_runtime.is_finished_irrigation_session`). Un segment « zombie » (zone jugée finie pendant une coupure, segment de durée nulle) gardait la session active, et un arrêt ou une reprise réenregistrait l'eau. La garde « zone active » reste prioritaire : le marqueur ne clôt jamais une session dont une vanne tourne.
 - **Clôturée « terminée », pas « échouée »**, quand l'eau est enregistrée, même si la reprise a laissé `last_error = restart_recovery`.
 - **Arrêt manuel : une seule sauvegarde efface la session ET inscrit l'eau déjà versée.**
   - **Ordre d'origine** : l'eau d'abord, puis la session effacée. Un redémarrage entre les deux reprenait la session et rouvrait les vannes restantes.
-  - **Premier correctif (Codex)** : la session effacée d'abord, puis l'eau. Plus de vanne rouverte, mais un redémarrage entre les deux sauvegardes perdait l'eau de l'arrêt.
+  - **Premier correctif** : la session effacée d'abord, puis l'eau. Plus de vanne rouverte, mais un redémarrage entre les deux sauvegardes perdait l'eau de l'arrêt.
   - **Désormais** : la session est effacée en mémoire, puis `async_record_watering` écrit l'historique et le runtime dans la même sauvegarde. Sans eau, la session effacée est sauvée seule. Si l'écriture de l'eau lève une exception, l'arrêt est sauvé quand même avant de remonter l'erreur : le disque ne garde jamais un cycle que la reprise relancerait.
 - **Preuves disque** : des tests avec le vrai cerveau, le vrai enregistrement et la vraie sauvegarde vérifient chaque écriture. Pour le marqueur : jamais le marqueur sans l'eau, ni l'eau d'une session active sans le marqueur. Pour l'arrêt : jamais une session active avec l'eau de l'arrêt, ni une session effacée sans cette eau.
-- Mutations : 6 sur 7 à la passe de Codex. La survivante, la clôture « terminée » au redémarrage (`_restore_active_irrigation_session`), est épinglée depuis. Les quatre mutations de la sauvegarde unique sont détectées : les deux anciens ordres, l'arrêt sans eau et l'écriture en échec.
+- Mutations : 6 sur 7 à la passe de revue. La survivante, la clôture « terminée » au redémarrage (`_restore_active_irrigation_session`), est épinglée depuis. Les quatre mutations de la sauvegarde unique sont détectées : les deux anciens ordres, l'arrêt sans eau et l'écriture en échec.
 
-### Reprises après redémarrage (Codex, points D2, D3, D4, C12 de la revue du 15/09)
+### Reprises après redémarrage (points D2, D3, D4, C12 de la revue du 15/09)
 
 - **Une reprise qui échoue n'efface plus l'eau déjà versée.** Plan illisible, vannes indisponibles, verrou de sécurité, arrosage automatique coupé, vanne impossible à fermer : l'eau des zones déjà jouées est inscrite avant de clore la session (`_close_degraded_irrigation_session`). Quand une vanne ne ferme pas, le verrou de sécurité reste posé.
 - **Affirmation fausse de la revue, corrigée.** La vanne impossible à fermer ne laissait pas de « session fantôme qui refusait tout lancement ». `_safe_turn_off_zone` passe la session en « échouée », et la lecture suivante la ferme. Tant que la vanne coule, un arrosage est bien vu en cours, et c'est voulu. Le vrai défaut était l'eau des zones déjà jouées, jamais inscrite : vérifié en exécutant l'ancien code.
@@ -1979,7 +1979,7 @@ Nouveautés de l'étape 7 (Codex), revues et complétées par Claude.
 ### Le cinquième verrou de l'humidité de l'air
 
 - **Un matin humide bloquait encore l'arrosage en phase Scarification.** La 0.89.0 annonce « quatre verrous, pas un » et cite les phases agronomiques, scarification comprise. Il en restait un cinquième, propre à cette phase : `guidance._scarification_soil_humidity_state` renvoyait « trop_humide » dès **85 % d'humidité de l'AIR**, la politique Scarification exige un sol `legerement_humide`, et le garde de condition refusait l'arrosage en « sol non adapté ».
-- **Ce que ça coûtait** : pendant les 7 jours de la phase, un matin d'automne à 88 % — le cas normal à l'aube — refusait l'eau d'un sol qui la demandait, juste après le geste le plus abîmant de l'année. C'est exactement le blocage que l'arbitrage de Kévin, appuyé sur les sources agronomiques, avait retiré partout ailleurs.
+- **Ce que ça coûtait** : pendant les 7 jours de la phase, un matin d'automne à 88 % — le cas normal à l'aube — refusait l'eau d'un sol qui la demandait, juste après le geste le plus abîmant de l'année. C'est exactement le blocage que l'arbitrage du 15/09, appuyé sur les sources agronomiques, avait retiré partout ailleurs.
 - **La correction** : seul `saturation_block` (bilan du jour au-dessus du seuil de saturation) rend désormais l'état « trop humide ». Le paramètre `humidite` de `_resolve_phase_policy`, devenu mort, est retiré.
 - **Ce qui ne change pas** : un sol réellement détrempé bloque toujours, par deux chemins indépendants (le garde de politique et la branche `sol_deja_humide` du profil).
 - **Tests** : l'air à 88 % ne bloque plus, le sol saturé bloque toujours, et le contrat du garde lui-même est épinglé — sans ce dernier, retirer la saturation du garde ne cassait rien, le profil bloquant déjà par ailleurs. 4 mutations, toutes détectées, dont le retour du verrou.
@@ -2003,7 +2003,7 @@ Nouveautés de l'étape 7 (Codex), revues et complétées par Claude.
 - **Le défaut.** Dès que l'humidité de l'air atteignait 85 %, l'arrosage était bloqué (« Conditions trop humides »), sans regarder la soif du sol. Or, à l'aube, l'air est naturellement proche de la saturation.
   - **13/09/2026.** L'humidité du jardin est restée entre 88 et 93 % de 03:30 à 08:57 : l'arrosage « de l'aube » est parti à 08:58, trois secondes après son passage à 84 %.
   - **15/09/2026.** Autour du seuil, l'objectif basculait entre 5,3 et 0 mm à chaque lecture (84 ↔ 85 %), un écart qui se situe dans la précision du capteur (±5 %). L'arrosage a dû être lancé à la main.
-- **Arbitrage de Kévin (15/09), sur recherche documentaire.** Aucune source agronomique ne justifie ce blocage.
+- **Arbitrage du 15/09, sur recherche documentaire.** Aucune source agronomique ne justifie ce blocage.
   - **NC State** recommande d'arroser juste avant le lever du soleil : l'eau fait tomber la rosée et accélère le séchage.
   - **L'université de Géorgie** rappelle qu'arroser sur la rosée n'aggrave pas les maladies. C'est en arrosant *après* le séchage du matin qu'on prolonge l'humectation.
   - **Purdue** situe l'idéal entre 4 h et 8 h.
@@ -2050,7 +2050,7 @@ Trouvé par la cartographie de ce chantier, et reproduit par simulation. Les rè
 - le capteur « Fenêtre optimale / Prochain arrosage » : « Bloqué : type d'application inconnu » à vie ;
 - l'arrosage après application du coordinateur : refusé à vie.
 
-Ce n'était pas actif chez Kévin (dernière application : Floranid, type « sol »), mais cela se serait armé au premier Traitement déclaré.
+Ce n'était pas actif sur l'installation de référence (dernière application : Floranid, type « sol »), mais cela se serait armé au premier Traitement déclaré.
 
 **Source unique** : `memory.compute_application_state` évalue **chaque application récente pour elle-même** et publie `application_foliaire_en_cours`, `application_inconnue_en_cours` et `application_block_label`. Les trois consommateurs les lisent. Une application agit encore :
 - tant que son blocage explicite court ;
@@ -2067,14 +2067,14 @@ Vérifié à horloge réelle : un Traitement déclaré à 10 h bloque J0 et J+1,
 - **`delai_avant_tonte_jours` est enfin appliqué.** Ce champ du catalogue n'était lu nulle part. Motif : « Délai avant tonte (Herbicide X): pas de tonte avant le 15/03/2026. ».
 - **Le moment d'une application** est celui de `water.resolve_history_moment`. Une déclaration rétroactive compte depuis sa date, et non depuis sa saisie. Une déclaration faite entre 0 h et 2 h est reconnue comme du jour même : la date saisie est locale, `declared_at` est en UTC. Une application datée dans le futur n'agit pas avant son moment.
 
-⚠️ **Chez Kévin**, deux comportements dormants s'activent avec le catalogue réel :
+⚠️ **Sur l'installation de référence**, deux comportements dormants s'activent avec le catalogue réel :
 - les délais avant tonte de Floranid (2 jours), H2Pro (1 jour) et Kick Pro (1 jour) s'appliquent désormais ;
 - H2Pro TriSmart est typé `foliaire` avec 5 mm de post-arrosage, alors que ses entrées passées étaient « sol ». En foliaire, il n'aura pas d'arrosage d'incorporation, et bloquera l'arrosage 24 h. C'est un réglage à confirmer.
 
 ### La sortie de sursemis, par paliers
 
 - **Avant** : à J+45, la recommandation tombait de 6-7 cm vers 4 cm en quelques cycles. Le barème de reprise (`_post_sursemis_bonus`, de 36 à 59 jours) était **mort depuis la 0.7.2** : sa garde exigeait un âge ≤ 35 jours, alors que la phase avait été portée à 45 jours. Et un Traitement ou un Hivernage déclaré pendant un semis prenait la phase dominante : le plancher sautait, et on conseillait 5 cm sur des plantules de 10 jours.
-- **Maintenant** : un plancher qui suit l'**âge du semis le plus récent par date**, quelle que soit la phase dominante. Valeurs publiées, sur la grille de 0,5 cm : Germination 7,5 · Enracinement 7,0 · Reprise 6,5 · Stabilisation 5,0 · puis la base du mois à J+45. Chaque marche reste sous le tiers. Chez Kévin (tondeuse 3-6 cm) : 6,0 cm jusqu'à J+34, 5,0 cm de J+35 à J+44, puis la base.
+- **Maintenant** : un plancher qui suit l'**âge du semis le plus récent par date**, quelle que soit la phase dominante. Valeurs publiées, sur la grille de 0,5 cm : Germination 7,5 · Enracinement 7,0 · Reprise 6,5 · Stabilisation 5,0 · puis la base du mois à J+45. Chaque marche reste sous le tiers. Sur l'installation de référence (tondeuse 3-6 cm) : 6,0 cm jusqu'à J+34, 5,0 cm de J+35 à J+44, puis la base.
 - **C'est un arbitrage prudent, pas une valeur sourcée.** Les sources, relues deux fois, divergent :
   - Barenbrug : premier passage en position haute (6-7 cm), deuxième en position moyenne (4-5 cm). C'est la seule qui soutienne « haute puis moyenne », et le modèle de ces paliers.
   - Ohio State : première tonte à la hauteur normale.
@@ -2120,7 +2120,7 @@ Les autres tests couvrent :
 
 ⚠️ Piège de harnais trouvé en route : d'autres fichiers de tests réimportent le paquet. `patch.object(importlib.import_module("…memory"))` visait alors un **autre** objet module que celui de la décision. Ces tests passaient seuls et échouaient en suite complète. On patche désormais les globales du module réellement appelé.
 
-### Coordinateur découpé en modules (refactor Codex, sans changement de comportement)
+### Coordinateur découpé en modules (refactor, sans changement de comportement)
 
 `coordinator.py` délègue désormais ses calculs purs à sept modules. Les méthodes du coordinateur restent en place comme **façades** : aucun appelant, aucun test existant n'a changé.
 
@@ -2187,7 +2187,7 @@ Deux défauts corrigés dans la foulée :
 
 ### « Elle a toujours été à 6 cm »
 
-Kévin tond volontairement à 4 cm (lame à 40 mm). La recommandation affichait 6,0 cm de juillet à septembre, soit le maximum de la tondeuse. Trois causes s'empilaient :
+La tonte de référence est volontairement à 4 cm (lame à 40 mm). La recommandation affichait 6,0 cm de juillet à septembre, soit le maximum de la tondeuse. Trois causes s'empilaient :
 
 | cause | effet |
 |---|---|
@@ -2199,7 +2199,7 @@ Le même déficit projeté suivait le scintillement de l'ET0 à l'aube : **160 c
 
 ### Ce qui règle la hauteur désormais
 
-- **Une nouvelle table** : 4 cm de pousse, 4,5 à la reprise de mars et en juin, 5 cm en juillet-août, 4 cm de septembre à février, plus le +0,5 d'hiver que le calcul ajoutait déjà. La base de 4 cm est le choix de Kévin, dans la fourchette des sources européennes (DRG 3,5-4,5 cm, DLF/Johnsons 3-4 cm, RHS environ 4 cm au printemps et à l'automne). Le relèvement d'été (+1 cm) suit DLF/Johnsons, la DRG et les universités américaines (Iowa et NC State, +1,3 cm). Le RHS, lui, conseille plus court en été, pour un été britannique arrosé par la pluie. Aucune source ne donne de table mois par mois : les sources fixent la direction et les bornes, pas les chiffres.
+- **Une nouvelle table** : 4 cm de pousse, 4,5 à la reprise de mars et en juin, 5 cm en juillet-août, 4 cm de septembre à février, plus le +0,5 d'hiver que le calcul ajoutait déjà. La base de 4 cm est un choix, dans la fourchette des sources européennes (DRG 3,5-4,5 cm, DLF/Johnsons 3-4 cm, RHS environ 4 cm au printemps et à l'automne). Le relèvement d'été (+1 cm) suit DLF/Johnsons, la DRG et les universités américaines (Iowa et NC State, +1,3 cm). Le RHS, lui, conseille plus court en été, pour un été britannique arrosé par la pluie. Aucune source ne donne de table mois par mois : les sources fixent la direction et les bornes, pas les chiffres.
 - **Le stress lu dans la réserve réelle** du registre du sol, comparée au seuil MAD de la phase (0,5 en phase Normal, 0,6 en Hivernage). Pas de relèvement sous le seuil. +0,5 dès qu'il est atteint (`>=`, la convention de l'arrosage). +1,0 à mi-chemin de la réserve vide. Sans registre (premier cycle), repli sur l'ancien indicateur : ne pas savoir ne vaut pas « aucun stress ».
 - **La température de la journée**, et non celle du thermomètre : c'est le maximum prévu ou mesuré depuis minuit, retenu par un cliquet mémorisé (`hauteur_tonte_temperature_jour`) qui ne redescend qu'au changement de date. Une lame se règle pour la journée. Lue sur la mesure instantanée, la hauteur montait l'après-midi et prenait « froid » (+0,5) à chaque aube fraîche. Une prévision hors de −30..50 °C est ignorée.
 - **Arrondi au plus proche** (demi vers le haut, jamais « au pair ») pour la part saisonnière. Les **planchers** (règle du tiers, sursemis) restent arrondis vers le haut et passent **après** le lissage. Sinon un gazon à 7 cm, dont le tiers interdit de descendre sous 4,67, se verrait conseiller 4,5.
@@ -2227,7 +2227,7 @@ Six angles de relecture, 26 agents, aucun bloquant. Les constats retenus ont ét
 
 ### Ce qui ne change pas
 
-**Aucune décision de tonte chez Kévin.** La lame réelle (40 mm, via l'option de hauteur de coupe, lue même tondeuse injoignable) sert de seuil. Pour une installation **sans lame connue**, la recommandation sert de repli : plus basse, elle refuse moins souvent une herbe courte (« hauteur trop faible ») et déclenche la règle du tiers plus tôt, dans les deux cas comme le ferait une lame réelle à 4 cm. Le lissage d'un pas par cycle reste en place : la descente de 6,0 à 4,0 prend quelques cycles.
+**Aucune décision de tonte sur l'installation de référence.** La lame réelle (40 mm, via l'option de hauteur de coupe, lue même tondeuse injoignable) sert de seuil. Pour une installation **sans lame connue**, la recommandation sert de repli : plus basse, elle refuse moins souvent une herbe courte (« hauteur trop faible ») et déclenche la règle du tiers plus tôt, dans les deux cas comme le ferait une lame réelle à 4 cm. Le lissage d'un pas par cycle reste en place : la descente de 6,0 à 4,0 prend quelques cycles.
 
 ### Limites connues, non traitées ici
 
@@ -2256,7 +2256,7 @@ Trois anciens tests réécrits avec leur raison, dont un attendu posé en 0.27.0
 
 ### Des codes à l'écran
 
-Onze capteurs publiaient un code interne que Home Assistant montrait tel quel, tirets bas compris : `aucune_action`, `a_surveiller`, `modere`, `preparation`, `attendre`… (question de Kévin le 11/09 : « Pourquoi il y a ce tiret ? »).
+Onze capteurs publiaient un code interne que Home Assistant montrait tel quel, tirets bas compris : `aucune_action`, `a_surveiller`, `modere`, `preparation`, `attendre`… (question du 11/09 : « Pourquoi il y a ce tiret ? »).
 
 | capteur | avant | maintenant |
 |---|---|---|
@@ -2343,7 +2343,7 @@ Les nouveaux tests passent par le **vrai** `_contextual_watering_state` — les 
 
 ### Dix secondes d'attente, invisibles
 
-Kévin, 10/09/2026 : « quand je clique j'ai quelques secondes avant que ça se mette à jour ».
+Demande du 10/09/2026 : « quand je clique j'ai quelques secondes avant que ça se mette à jour ».
 
 Le coordinateur s'initialise **sans debouncer personnalisé** : il hérite de celui de Home Assistant. Valeurs lues dans la version installée (HA 2026.2.3), pas citées de mémoire :
 
@@ -2358,7 +2358,7 @@ Le clic passait, le service s'exécutait, le cerveau était à jour : **seule la
 
 ### Les actions passent devant, les capteurs attendent
 
-`_rafraichir_apres_action_utilisateur()` appelle `async_refresh()` (immédiat) ; les 20 points d'appel nés d'une action de Kévin y passent. Les capteurs gardent leur debouncer de 10 s — c'est lui qui protège l'installation d'un recalcul en boucle, et **on n'y touche pas**.
+`_rafraichir_apres_action_utilisateur()` appelle `async_refresh()` (immédiat) ; les 20 points d'appel nés d'une action de l'utilisateur y passent. Les capteurs gardent leur debouncer de 10 s — c'est lui qui protège l'installation d'un recalcul en boucle, et **on n'y touche pas**.
 
 ### La réentrance tient désormais par le code
 
@@ -2435,7 +2435,7 @@ Et elle **vieillit à l'horloge, pas à la lecture** : une coupure du capteur ne
 - « même délai que après un arrosage », à trois lignes du correctif : celui-ci n'en est plus que le **plafond**.
 - La citation des 4,4 mm ne nomme plus d'auteurs : le titre et la revue, vérifiables, suffisent.
 
-### Deux trous trouvés par la revue Codex, avant merge
+### Deux trous trouvés en revue, avant merge
 
 - **Le total dérivé primait sans référence.** Au tout premier cycle — installation neuve, ou état d'exécution persisté perdu — le compteur s'initialise sur la lecture courante et le total du jour vaut 0. Or il a la **priorité** sur `capteur_pluie_24h` depuis la 0.79.0 : un zéro sans référence écrasait un capteur qui savait, lui, qu'il était tombé 10 mm le matin. Le bilan du sol perdait la journée entière et pouvait lancer un arrosage inutile. Il rend désormais `None` tant qu'il n'a aucune référence, et le capteur 24 h garde la main.
 - **La lame maigrissait pendant le délai qu'elle avait armé.** La fenêtre se mesurait depuis *chaque* goutte, alors que le ressuyage court depuis la **dernière**. Une averse qui dure voyait donc son début expirer en cours de délai : 4 mm entre 12:00 et 14:00, puis la lame retombe à ~2 mm, le délai calculé passe de 180 à ~107 min — déjà écoulés — et la tonte repart une heure trop tôt. On remonte désormais le temps depuis la dernière hausse jusqu'au premier trou plus long que la fenêtre : **l'averse est prise entière, quelle que soit sa durée**.
@@ -2446,7 +2446,7 @@ Et elle **vieillit à l'horloge, pas à la lecture** : une coupure du capteur ne
 
 Sept mutations, chacune vérifiée pour qu'elle fasse tomber le test visé — dont **le premier jet lui-même** (une hausse qui efface les précédentes), la fenêtre qui ne vieillit plus, les deux survies à une coupure, la station retirée du calcul, et les deux sources croisées à l'affichage.
 
-Et trois de plus sur les correctifs Codex : le total dérivé qui reprime sans référence, la fenêtre remesurée depuis maintenant, et une averse ancienne qui n'expire jamais.
+Et trois de plus sur les correctifs de revue : le total dérivé qui reprime sans référence, la fenêtre remesurée depuis maintenant, et une averse ancienne qui n'expire jamais.
 
 ## 0.82.0
 
@@ -2699,7 +2699,7 @@ Quatre tests, dont un sur le **point d'appel** : les trois paramètres ont un d�
 
 ## 0.75.0
 
-1278 tests verts. **Deux correctifs trouvés par la revue Codex sur la PR #48 — les deux dans mes propres commits de cette série.**
+1278 tests verts. **Deux correctifs trouvés en revue sur la PR #48 — les deux dans les commits de cette série.**
 
 ### Une alerte publiée sur une entité éteinte
 
@@ -2748,7 +2748,7 @@ Quand la rupture est réelle : un `WARNING` nommé dans le journal, la valeur é
 
 ### Correction du stock
 
-Les 5,9 mm ont été recrédités le 04/09 sur décision de Kévin, via `recalibrate_reserve` avec **`figer_la_journee: false`** — le drapeau qui réécrit la réserve d'*ouverture* et laisse la journée se dérouler normalement, par opposition au défaut `true` qui fige la valeur jusqu'à minuit (celui-là est pour « j'ai sondé mon sol au tournevis »). Stock 8,7 → 14,6, réserve utile de nouveau pleine, arrosage du lendemain annulé.
+Les 5,9 mm ont été recrédités le 04/09 sur décision de l'utilisateur, via `recalibrate_reserve` avec **`figer_la_journee: false`** — le drapeau qui réécrit la réserve d'*ouverture* et laisse la journée se dérouler normalement, par opposition au défaut `true` qui fige la valeur jusqu'à minuit (celui-là est pour « j'ai sondé mon sol au tournevis »). Stock 8,7 → 14,6, réserve utile de nouveau pleine, arrosage du lendemain annulé.
 
 ## 0.73.0
 
@@ -2829,13 +2829,13 @@ Le ledger **débite** la mesurée (intégrale du taux horaire FAO-56, depuis le 
 
 ### La correction
 
-On ne peut pas mesurer le futur : à l'aube la fraction écoulée est quasi nulle et la projection vaut « toute l'ETc du jour ». On corrige donc le **modèle** par le biais qu'il a réellement montré sur les journées **déjà closes** — `soil_balance.biais_etc_mesure`, rapport médian sur sept jours, chez Kévin ≈ 0,68.
+On ne peut pas mesurer le futur : à l'aube la fraction écoulée est quasi nulle et la projection vaut « toute l'ETc du jour ». On corrige donc le **modèle** par le biais qu'il a réellement montré sur les journées **déjà closes** — `soil_balance.biais_etc_mesure`, rapport médian sur sept jours, sur l'installation de référence ≈ 0,68.
 
 ⚠️ **Bornes asymétriques, et c'est le garde-fou** : plafond à 1,0, le biais ne peut que *réduire* la projection — le modèle seul reste la borne prudente. Plancher à 0,5, un rapport aberrant ne peut pas effondrer la soif projetée et retarder un arrosage nécessaire. **Médiane** et non moyenne. `None` sous trois journées exploitables → le modèle seul reprend la main.
 
 ⚠️ Seules les journées **couvertes jusqu'au bout** comptent, via le prédicat de clôture existant : deux définitions de « journée complète » finiraient par diverger.
 
-**Conséquence, mesurée** : réserve 9,5 mm sur 12 utiles, ET0 5,2 à l'aube. Le modèle seul déclenchait **5 mm** d'arrosage ; corrigé, il attend. **L'arrosage part plus tard** — c'est l'effet arbitré par Kévin le 04/09/2026.
+**Conséquence, mesurée** : réserve 9,5 mm sur 12 utiles, ET0 5,2 à l'aube. Le modèle seul déclenchait **5 mm** d'arrosage ; corrigé, il attend. **L'arrosage part plus tard** — c'est l'effet arbitré le 04/09/2026.
 
 ### Ce que le banc a rattrapé
 
@@ -3152,7 +3152,7 @@ quand toute la suite tourne, jamais seul.
 
 1200 tests verts. **Le filet de clôture du bilan sol jetait la mesure les jours de pluie.**
 
-Trouvé en auditant l'historique de toutes les entités, à la demande de Kévin.
+Trouvé en auditant l'historique de toutes les entités, à la demande de l'utilisateur.
 
 À la clôture de la veille, l'ETc **réellement mesurée** heure par heure était remplacée par
 l'estimation pleine journée dès qu'elle valait moins de la moitié de la prévision. Le filet
@@ -3238,7 +3238,7 @@ tonte aurait été déclarée sur une complétion de la veille.**
 
 1195 tests verts. **Le seuil qui débloque la tonte suit la lame RÉELLE, plus la recommandation.**
 
-Trouvé en élucidant une incohérence d'affichage signalée par Kévin — le défaut était en fait
+Trouvé en élucidant une incohérence d'affichage signalée — le défaut était en fait
 dans la décision, pas dans la carte.
 
 `hauteur_tonte_recommandee_cm` est ce que l'intégration **conseille de régler sur la lame** :
@@ -3259,7 +3259,7 @@ Deux effets, tous deux vérifiés sur le code réel :
   vaut 6,0, le déblocage arrive à 6,1. Chaque tonte n'ôterait plus qu'**un millimètre**. Suivre
   le conseil publié dégradait le comportement.
 
-**Arbitré par Kévin le 30/08/2026 : la hauteur réelle de la lame fait foi.**
+**Arbitré le 30/08/2026 : la hauteur réelle de la lame fait foi.**
 
 - Nouveau helper `_hauteur_coupe_reelle_cm`, même source que l'amorce de l'estimation d'herbe —
   c'est de cette hauteur que le gazon repart, donc c'est elle la référence.
@@ -3284,7 +3284,7 @@ lecture de code et d'un arbitrage, pas d'une gêne mesurée.
 
 1193 tests verts. **La tonte se déclare sur le TRAVAIL terminé, plus sur une durée.**
 
-Demandé par Kévin le 30/08/2026, après avoir vu le défaut se produire en direct.
+Demandé le 30/08/2026, après avoir vu le défaut se produire en direct.
 
 **Ce qui n'allait pas.** Le seuil inscrivait une tonte dès 90 min cumulées, quelle que soit la
 surface faite. Mesuré ce jour-là : déclarée à 14:32 avec **102,8 min tondues et le travail à
@@ -3491,7 +3491,7 @@ Le 29/08 à 12:23, quand le cliquet a inventé une averse, ce capteur affichait 
 
 - **`capteur_pluie_actuelle`**, optionnel, offert dans les deux formulaires. Netatmo :
   `sensor.<station>_precipitation`. Ecowitt/Shelly **WS90** : `rain_rate`. Le jour où la
-  station de Kévin arrive, il change l'entité et rien d'autre ne bouge.
+  station de l'utilisateur arrive, il change l'entité et rien d'autre ne bouge.
 - **Publiée à côté** de `pluie_mesuree_active` dans `sensor_health`, volontairement : c'est en
   comparant les deux sur plusieurs averses qu'on saura si la mesure directe peut remplacer la
   déduction. **Elle n'alimente aucune décision** — un test le verrouille sur quatre modules.
@@ -3630,7 +3630,7 @@ depuis combien de temps la tonte est recommandée sans que rien ne parte.
 ## 0.54.2
 
 1122 tests verts. **La garde « il pleut » prenait le bruit du pluviomètre pour des averses.**
-Défaut trouvé par Kévin deux heures après la livraison de la 0.54.0, sur une simple question :
+Défaut trouvé deux heures après la livraison de la 0.54.0, sur une simple question :
 « tu es sûr qu'il pleut ? »
 
 Le détecteur comparait chaque lecture à la **précédente**. Or ce capteur journalier oscille
@@ -4311,14 +4311,14 @@ sans quoi P1 et P2 seraient vraies par vacuité.
 
 939 tests verts. **L'horodatage affiché d'un arrosage est désormais son DÉBUT, pas sa fin.**
 
-Signalé par Kévin le 04/08/2026, et vérifié sur les vannes :
+Signalé le 04/08/2026, et vérifié sur les vannes :
 
     Zone 1  03:45:13 → 04:18:13      Zone 2  04:18:13 → 04:51:13      Zone 3  04:51:13 → 05:18:13
 
 L'intégration annonçait « arrosé à **05:18** » — la fermeture de la dernière vanne. Le cycle
 était en réalité parti **treize secondes** après l'ouverture de la fenêtre (03:45). L'écart
 faisait croire à 1 h 30 de retard au déclenchement, retard qui n'a jamais existé — j'en avais
-moi-même tiré un faux diagnostic avant que Kévin ne me corrige.
+moi-même tiré un faux diagnostic, corrigé depuis.
 
 - La session **connaissait** son début : `started_at` servait à calculer la durée, puis était
   jeté. Il est maintenant enregistré dans l'historique, aux côtés de `ended_at`.
@@ -4335,7 +4335,7 @@ côté coordinateur passait au vert. Le trou a été comblé avant de conclure.
 
 935 tests verts. **Le motif de blocage de la tonte est enfin le même partout.**
 
-Constaté sur l'écran de Kévin le 03/08/2026 à 14 h 31, robot **en tonte** depuis 14 h 19 :
+Constaté sur l'écran de l'utilisateur le 03/08/2026 à 14 h 31, robot **en tonte** depuis 14 h 19 :
 
     binary_sensor.tonte_autorisee  → « Robot déjà en tonte : attendre la fin du cycle. »  juste
     sensor.hauteur_de_tonte        → « Robot indisponible : attendre qu'elle soit prête. » faux
@@ -4388,7 +4388,7 @@ publiait **9,6**. Soit 12 × 0,8 : une réduction de 20 % déclenchée par 2,9 m
 - Les deux paliers sont bornés au **seuil MAD**, comme les blocages amont. Sous le seuil, la
   réduction s'applique toujours : économiser un cycle quand le sol est confortable reste juste.
 
-Contrepartie assumée, choisie par Kévin : si la pluie tombe pour de vrai, on aura versé un peu
+Contrepartie assumée, choisie : si la pluie tombe pour de vrai, on aura versé un peu
 trop — l'excédent draine sous les racines. Le sol reste borné par sa capacité.
 
 Quatre mutations. La branche −60 % n'était couverte par aucun test sur sol assoiffé : le trou a
@@ -4449,7 +4449,7 @@ fondé sur une prévision, donc le moins fiable des cinq. Les quatre autres ont 
 - Le garde est volontairement **indépendant du ledger** : il ne peut que débloquer, jamais
   bloquer. Le faire dépendre d'une source qui peut manquer le rendrait inerte au pire moment.
 
-Arbitrage de Kévin, 02/08/2026 : « la pluie prévue n'est jamais sûre, je préfère arroser ».
+Arbitrage du 02/08/2026 : « la pluie prévue n'est jamais sûre, je préfère arroser ».
 Quatre mutations, toutes détectées — dont le retour au blocage inconditionnel et un garde qui
 supprimerait la pluie de tous les cas.
 
@@ -4486,7 +4486,7 @@ ET0 **horaire** (rayonnement mesuré). Aucun défaut de ce côté.
 
 921 tests verts. **Le besoin du sol ne disparaît plus derrière un blocage.**
 
-Signalé par Kévin : l'entité « Objectif d'arrosage » affichait **0,0 mm** pendant que ses
+Signalé : l'entité « Objectif d'arrosage » affichait **0,0 mm** pendant que ses
 propres attributs annonçaient `depletion_mm: 7,8` et une réserve 1,8 mm SOUS le seuil de
 déclenchement. Relevé **six fois en trois jours**, dont quatre retours à la valeur identique
 (7,4 → 0,0 → 7,4) : un besoin réel ne disparaît pas pour revenir inchangé.
@@ -4508,7 +4508,7 @@ et reproduit le cas réel du 01/08 (retenue hebdomadaire, branche déplétion).
 
 ## 0.34.0
 
-913 tests verts. **Le gazon ne dé-pousse plus.** Signalé par Kévin sur l'historique du capteur
+913 tests verts. **Le gazon ne dé-pousse plus.** Signalé sur l'historique du capteur
 de hauteur : 09 h 10 → 6,0 cm, 11 h 40 → 5,9 cm, sans tonte entre les deux.
 
 - **La pousse déjà acquise n'est plus recalculée.** `pousse_jour = taux × frein × fraction`
@@ -4647,7 +4647,7 @@ des deux côtés.
   en fin de nuit et s'effondre au zénith. La pousse est désormais étalée sur 24 h avec un pic
   vers 3 h ; le total du jour est inchangé (intégrale de la pondération = 1), seule la
   répartition horaire change. Effet visible : la hauteur n'est plus PLATE de 20 h à 7 h.
-  Question de Kévin : « le gazon pousse la nuit ? ».
+  Question : « le gazon pousse la nuit ? ».
 - **La reprise au démarrage ignorait l'arrosage automatique désactivé.** Un cycle interrompu
   repartait tout seul alors que l'auto avait été coupé avant le redémarrage. Une session
   MANUELLE, elle, reste légitime à reprendre : l'utilisateur l'a demandée.
@@ -4673,7 +4673,7 @@ des deux côtés.
   au taux NOMINAL alors que la journée en cours était freinée par la chaleur : à 00 h 00, tout
   ce que la chaleur avait empêché était rendu d'un coup. Mesuré sur l'installation : **+0,30 cm
   par 30-35 °C, +0,40 cm au-delà de 35 °C**. Le frein — toute la raison d'être du modèle de
-  pousse (0.29.0) — était donc annulé chaque nuit. Repéré par Kévin : « la hauteur ne bouge pas ».
+  pousse (0.29.0) — était donc annulé chaque nuit. Repéré : « la hauteur ne bouge pas ».
 - **La pousse réellement acquise est mémorisée**, jour par jour, dans la mémoire persistée du
   cerveau. La journée qui s'achève est créditée avec SON propre frein ; une journée entièrement
   manquée (intégration arrêtée > 24 h) retombe sur le taux nominal, faute de mieux.
@@ -4741,7 +4741,7 @@ des deux côtés.
 
 ## 0.30.0
 La fenêtre de tonte du soir suit enfin le coucher du soleil — **850 tests verts**.
-- **Le créneau du soir valait 17-19 h toute l'année (`decision_mowing.py`).** Demandé par Kévin : « il peut tondre plus tard, comme le soleil se couche plus tard ». Le défaut allait plus loin que ça : **en décembre, coucher à 16 h 55, la fenêtre 17-19 h tombait ENTIÈREMENT après la nuit** — seuls les autres garde-fous empêchaient une tonte dans le noir. Elle est désormais ancrée sur le coucher réel (`weather_profile["sunset_minute"]`, déjà calculé pour l'arrosage du soir) : elle se termine **90 min avant le coucher** — la même marge de ressuyage que l'arrosage, une herbe coupée puis laissée humide toute la nuit étant une porte ouverte aux maladies — et s'ouvre **3 h avant cette fin**.
+- **Le créneau du soir valait 17-19 h toute l'année (`decision_mowing.py`).** Demandé : « il peut tondre plus tard, comme le soleil se couche plus tard ». Le défaut allait plus loin que ça : **en décembre, coucher à 16 h 55, la fenêtre 17-19 h tombait ENTIÈREMENT après la nuit** — seuls les autres garde-fous empêchaient une tonte dans le noir. Elle est désormais ancrée sur le coucher réel (`weather_profile["sunset_minute"]`, déjà calculé pour l'arrosage du soir) : elle se termine **90 min avant le coucher** — la même marge de ressuyage que l'arrosage, une herbe coupée puis laissée humide toute la nuit étant une porte ouverte aux maladies — et s'ouvre **3 h avant cette fin**.
 - **Mesuré au fil de l'année** : 21 juin 17 h 28 – 20 h 28 · 30 juillet 17 h 00 – 20 h 00 (une heure de plus qu'avant) · 21 septembre 15 h 20 – 18 h 20 · 21 décembre 12 h 25 – 15 h 25. La fenêtre s'efface si elle descendrait sous le créneau idéal du matin, plutôt que de se chevaucher.
 - **Repli conservateur** : sans coucher connu (`sun.sun` absent au démarrage), on garde les anciennes bornes fixes au lieu d'inventer une fenêtre. Choix délibéré — cf. la falaise de minuit, où un repli optimiste avait coûté 6,2 mm débités à 3 h du matin.
 - Deux tests : 19 h devient tondable en juillet mais 21 h reste refusé (trop près du coucher), 18 h reste refusé en décembre, et le repli fixe est vérifié.
@@ -4754,31 +4754,31 @@ La projection de tonte annonçait le jour même où la tonte était bloquée —
 ## 0.29.0
 La hauteur du gazon monte enfin au fil de la journée, et s'arrête quand le gazon s'arrête — **847 tests verts**.
 - **La pousse est répartie sur la journée au lieu de sauter à minuit (`decision_mowing.py`).** L'estimation valait `hauteur_de_coupe + jours × taux` : elle gagnait un cran d'un coup au changement de date, puis restait figée vingt-quatre heures. Elle progresse désormais sur la **fenêtre 7 h - 20 h** — le gazon ne s'allonge pas la nuit, la photosynthèse et l'élongation suivent la lumière. En fin de journée on retrouve exactement l'ancienne valeur : la courbe monte, elle ne se déplace pas.
-- **La pousse tient compte des conditions réelles.** Demandé par Kévin : « à certain moment la hauteur peut ne pas bouger et c'est normal ». C'est agronomiquement exact, et le modèle l'ignorait : il ne regardait que la phase et le mois, donc il faisait pousser le gazon de 0,3 cm par jour **en pleine canicule sur un sol vide**. Deux freins multiplicatifs s'appliquent désormais à la journée en cours : la **température** (optimum 15-24 °C pour une graminée de saison fraîche, arrêt franc sous 5 et au-delà de 35, quasi-arrêt entre 30 et 35) et la **réserve du sol** (sous le seuil de déclenchement d'arrosage, la plante ferme ses stomates et privilégie la survie à l'élongation ; réserve nulle = pousse nulle). **Mesuré sur l'install** : gazon tondu à 5,5 cm le 27/07, relevé le 30/07 — à 22 °C il passe de 6,3 à 6,7 cm dans la journée, à 30 °C de 6,3 à 6,6, et **à 38 °C il reste à 6,3 toute la journée**.
+- **La pousse tient compte des conditions réelles.** Demandé : « à certain moment la hauteur peut ne pas bouger et c'est normal ». C'est agronomiquement exact, et le modèle l'ignorait : il ne regardait que la phase et le mois, donc il faisait pousser le gazon de 0,3 cm par jour **en pleine canicule sur un sol vide**. Deux freins multiplicatifs s'appliquent désormais à la journée en cours : la **température** (optimum 15-24 °C pour une graminée de saison fraîche, arrêt franc sous 5 et au-delà de 35, quasi-arrêt entre 30 et 35) et la **réserve du sol** (sous le seuil de déclenchement d'arrosage, la plante ferme ses stomates et privilégie la survie à l'élongation ; réserve nulle = pousse nulle). **Mesuré sur l'install** : gazon tondu à 5,5 cm le 27/07, relevé le 30/07 — à 22 °C il passe de 6,3 à 6,7 cm dans la journée, à 30 °C de 6,3 à 6,6, et **à 38 °C il reste à 6,3 toute la journée**.
 - **Aucune pousse le jour même de la tonte.** L'heure de la coupe n'est pas connue : afficher « déjà 2 mm repoussés » quelques heures après être passé serait faux. Défaut trouvé par un test existant pendant la mise au point.
 - Les jours révolus gardent le taux nominal — leurs conditions ne sont plus connues, les inventer serait pire que la moyenne mensuelle. Seule la journée en cours est modulée. Trois tests ajoutés : progression strictement croissante de 5 h à 23 h, plateau avant 7 h et après 20 h, et arrêt de la pousse à 38 °C.
 
 ## 0.28.1
 Chaque redémarrage faisait chuter la réserve du sol — **845 tests verts**.
-- **Un redémarrage de Home Assistant détruisait la mesure d'ET au profit de l'estimation (`soil_balance.py`).** Signalé par Kévin : « à chaque fois que je redémarre la réserve du sol descend ». Vérifié sur l'historique de l'install, et c'est exact. Tout redémarrage de Home Assistant rend le capteur d'ET horaire indisponible le temps du démarrage — c'est le redémarrage qui le prive de données, pas le capteur qui défaille ; le code le documentait déjà. Le repli faisait alors `max(prorata, cumul_mesuré)` : la mesure fine (chaîne FAO-56 horaire) était remplacée par l'estimation prorata, plus grossière et **systématiquement plus haute**. **Mesuré : −0,2 / −0,4 / −0,8 et jusqu'à −1,4 mm en un seul pas**, là où la dérive normale vaut 0,1 mm. Six redémarrages le 29/07 ont coûté 2 à 3 mm — **un quart de la réserve utile, effacé par de l'outillage et non par le gazon**.
+- **Un redémarrage de Home Assistant détruisait la mesure d'ET au profit de l'estimation (`soil_balance.py`).** Signalé : « à chaque fois que je redémarre la réserve du sol descend ». Vérifié sur l'historique de l'install, et c'est exact. Tout redémarrage de Home Assistant rend le capteur d'ET horaire indisponible le temps du démarrage — c'est le redémarrage qui le prive de données, pas le capteur qui défaille ; le code le documentait déjà. Le repli faisait alors `max(prorata, cumul_mesuré)` : la mesure fine (chaîne FAO-56 horaire) était remplacée par l'estimation prorata, plus grossière et **systématiquement plus haute**. **Mesuré : −0,2 / −0,4 / −0,8 et jusqu'à −1,4 mm en un seul pas**, là où la dérive normale vaut 0,1 mm. Six redémarrages le 29/07 ont coûté 2 à 3 mm — **un quart de la réserve utile, effacé par de l'outillage et non par le gazon**.
 - **Le correctif distingue le blip de la coupure.** Si le dernier cumul date de moins de 15 minutes (`_ACCUMULATION_FRESH_HOURS`), c'est un redémarrage ou un capteur qui cligne : on garde la mesure telle quelle, le temps réellement écoulé étant négligeable. Au-delà, du temps a vraiment été perdu et le prorata reprend la main — c'est la seule source qui connaisse la fraction de journée écoulée. Le seuil est volontairement bien plus court que celui des coupures (2 h) : il ne s'agit pas de tolérer une panne, seulement de ne pas jeter une mesure pour trois minutes d'absence.
 - **Les deux propriétés d'origine sont conservées** : le débit ne recule jamais (l'eau évaporée ne revient pas) et une vraie coupure se resynchronise toujours, sans quoi l'erreur se figerait dans la réserve d'ouverture du lendemain. Deux tests encadrent les deux côtés : un redémarrage de 5 minutes ne débite rien de plus, une coupure de 6 heures est bien rattrapée.
 
 ## 0.28.0
 L'arrosage reculait d'une heure par jour et allait sortir de la fenêtre du matin — **843 tests verts**.
 - **Le garde « 24 h glissantes » devient « une fois par jour » (`guidance.py`).** Le compte à rebours partait de la **fin** du cycle. Comme le cycle dure environ une heure, l'heure autorisée reculait d'autant **chaque jour**. Constaté sur l'install : fin d'arrosage à 06:36 le 28/07, **07:36 le 29**, **08:40 le 30** — soit +1 h 02 par jour, exactement la durée du cycle. Projection : 09:42 le 31, puis **10:44 le 1er août**, c'est-à-dire **hors de la fenêtre du matin** qui ferme à 10:00. L'arrosage se serait bloqué un jour entier en pleine chaleur, serait reparti à l'aube le lendemain, et la dérive aurait recommencé — environ un jour sans arrosage par semaine.
-- **La cause : une règle qui faisait deux métiers.** Empêcher un second arrosage dans la journée (voulu) ET fixer l'heure du suivant (effet secondaire dont personne n'avait décidé). Seul le premier est conservé : le garde s'arme si le dernier arrosage tombe le **même jour calendaire**, et se lève à minuit. La fenêtre du matin rouvrant à 04:00, l'arrosage revient à l'aube dès le lendemain — conforme à la règle de Kévin « toujours arroser à l'aube ».
+- **La cause : une règle qui faisait deux métiers.** Empêcher un second arrosage dans la journée (voulu) ET fixer l'heure du suivant (effet secondaire dont personne n'avait décidé). Seul le premier est conservé : le garde s'arme si le dernier arrosage tombe le **même jour calendaire**, et se lève à minuit. La fenêtre du matin rouvrant à 04:00, l'arrosage revient à l'aube dès le lendemain — conforme à la règle « toujours arroser à l'aube ».
 - **Comparaison sur la date LOCALE, pas UTC.** En heure d'été, tout ce qui se produit entre minuit et 2 h porte la date de la veille en UTC : un arrosage matinal serait vu comme « hier » et le garde ne s'armerait pas, laissant passer un second cycle le jour même. C'est le même piège que la falaise de minuit, verrouillé par un test dédié.
 - **Le libellé affiché suit la réalité, le code reste.** « Cooldown 24 h » devient « Déjà arrosé aujourd'hui ». Le code `cooldown_24h` est **inchangé** : c'est un contrat public consommé par la carte et les automatisations.
 - **Portée mesurée, et ses limites dites.** L'empreinte de 8 640 scénarios ne montre **aucune** divergence — mais ses historiques ne contiennent pas d'arrosage du jour même, donc elle n'exerce pas ce chemin : c'est une limite de la grille, pas une preuve d'inocuité. Quatre tests ciblés couvrent le vrai comportement, dont la levée du garde à l'aube du lendemain (21 h 20 écoulées seulement — l'ancien garde bloquait encore) et sept jours consécutifs sans réapparition de la dérive.
 
 ## 0.27.0
 La tondeuse se fie enfin à sa configuration — **839 tests verts**.
-- **Les planchers/plafonds fixes de hauteur sont retirés (`decision_mowing.py`).** Ils valaient 4,0 et 6,5 cm, portaient un nom trompeur (`robot_min_height` / `robot_max_height`, comme s'il s'agissait de limites machine) et s'appliquaient **en plus** de la configuration : un réglage 3,0-6,0 devenait 4,0-6,0. Arbitrage de Kévin — « pour la tondeuse il devrait se fier au min max » : la config décrit la MACHINE de l'utilisateur, c'est elle qui borne. Le commentaire de `number.py` (« aucune valeur codée en dur, une tondeuse 0-100 mm fonctionne aussi ») redevient vrai de bout en bout.
+- **Les planchers/plafonds fixes de hauteur sont retirés (`decision_mowing.py`).** Ils valaient 4,0 et 6,5 cm, portaient un nom trompeur (`robot_min_height` / `robot_max_height`, comme s'il s'agissait de limites machine) et s'appliquaient **en plus** de la configuration : un réglage 3,0-6,0 devenait 4,0-6,0. Arbitrage — « pour la tondeuse il devrait se fier au min max » : la config décrit la MACHINE de l'utilisateur, c'est elle qui borne. Le commentaire de `number.py` (« aucune valeur codée en dur, une tondeuse 0-100 mm fonctionne aussi ») redevient vrai de bout en bout.
 - **Ce qui protège du scalp reste en place, et c'est mieux qu'un seuil figé : la règle du tiers.** `third_floor = hauteur_actuelle × 2/3` interdit d'ôter plus d'un tiers du limbe, et **suit l'herbe** au lieu de rester fixe — mesuré le 29/07/2026 : gazon à 5,9 cm → plancher dynamique à 3,93 cm, soit le même ordre que l'ancien 4,0, mais qui descend quand l'herbe est courte et monte quand elle est haute. Seul trou connu, documenté dans le code : si la hauteur du gazon est absente, il ne reste que la hauteur théorique (phase + saison) pour tenir le plancher.
 - **Effet de bord non anticipé, et il va dans le bon sens.** **Mesuré sur 8 640 scénarios : 7 428 voient la consigne changer, toutes vers le HAUT** — 6,5 → 7,0 (3 049), 7,5 (2 214) ou 8,0 (2 165). L'ancien plafond de 6,5 cm bridait 86 % des cas juste sous la fourchette que la littérature recommande en été pour une graminée de saison fraîche (**7,5 à 10 cm**) : une herbe plus haute ombrage le sol, limite l'évaporation et enracine plus profond. Deux tests attendaient 6,5 — recalés à 8,0 et 7,5, avec la raison agronomique.
-- **Sur une tondeuse plafonnée à 6 cm, rien ne bouge.** Vérifié sur la config réelle de Kévin (3,0-6,0) en cinq saisons, du plein été au gazon à 3 cm : la consigne vaut **6,0 cm partout**, avant comme après — la limite machine est toujours la contrainte qui mord. Seul le minimum publié passe de 4,0 à 3,0.
-- **Le palier de 0,5 cm devient une garantie testée** (exigence de Kévin). Il l'était déjà en pratique — `_MOWER_STEP_CM = 0.5` dans le moteur, pas de 0,5 cm sur les deux réglages de hauteur, 5 mm sur le curseur de coupe — mais rien ne l'empêchait de dériver. Quatre tests le verrouillent désormais : le pas du moteur vaut bien 0,5 ; consigne et bornes tombent sur la grille pour sept hauteurs de gazon ; une config hors grille (2,3-7,8 cm) est ramenée dessus ; et la descente d'une tonte à l'autre ne saute **jamais plus d'un palier**. Le pas est volontairement unique et fixe : le faire dépendre de la tondeuse configurée laisserait une machine à pas fin produire des consignes hors grille.
+- **Sur une tondeuse plafonnée à 6 cm, rien ne bouge.** Vérifié sur la config réelle de l'installation de référence (3,0-6,0) en cinq saisons, du plein été au gazon à 3 cm : la consigne vaut **6,0 cm partout**, avant comme après — la limite machine est toujours la contrainte qui mord. Seul le minimum publié passe de 4,0 à 3,0.
+- **Le palier de 0,5 cm devient une garantie testée** (exigence). Il l'était déjà en pratique — `_MOWER_STEP_CM = 0.5` dans le moteur, pas de 0,5 cm sur les deux réglages de hauteur, 5 mm sur le curseur de coupe — mais rien ne l'empêchait de dériver. Quatre tests le verrouillent désormais : le pas du moteur vaut bien 0,5 ; consigne et bornes tombent sur la grille pour sept hauteurs de gazon ; une config hors grille (2,3-7,8 cm) est ramenée dessus ; et la descente d'une tonte à l'autre ne saute **jamais plus d'un palier**. Le pas est volontairement unique et fixe : le faire dépendre de la tondeuse configurée laisserait une machine à pas fin produire des consignes hors grille.
 - **Le libellé `hauteur_tonte_garde_fou_label` est réorienté.** Il annonçait un rognage de la config, qui n'existe plus. Il explique désormais la seule contrainte pouvant encore relever la consigne au-dessus de ce que la saison demanderait — la règle du tiers — en nommant la hauteur du gazon et ce que la saison seule aurait proposé. Vaut `None` quand c'est la saison qui pilote, cas courant.
 
 ## 0.26.1
@@ -4794,22 +4794,22 @@ Le niveau hydrique affichait « déficit » toute la saison, quoi qu'il arrive a
 
 ## 0.25.0
 Les trois arbitrages de tonte tranchés, sources agronomiques à l'appui — **829 tests verts**.
-- **Les bornes de hauteur publiées annonçaient la config, pas la réalité (`decision_mowing.py`, `decision.py`, `binary_sensor.py`, `coordinator.py`).** Un plancher de 4,0 cm et un plafond de 6,5 cm s'appliquent **en plus** de la configuration et peuvent la rogner — mais `hauteur_tonte_min_cm` publiait quand même la valeur configurée. Sur l'install de Kévin, l'attribut annonçait un minimum de **3,0 cm** alors que le système ne descend jamais sous 4,0 ; avec une config 3-8 cm, il annonçait un maximum de 8,0 cm alors que la recommandation plafonnait déjà à 6,5. Les bornes exposées sont désormais celles **réellement appliquées**, un nouvel attribut `hauteur_tonte_garde_fou_label` dit en clair lequel des deux garde-fous a resserré la config, et les valeurs configurées restent consultables sous des clés privées. **Le garde-fou n'est PAS retiré** : le supprimer ferait descendre la hauteur conseillée jusqu'à 3 cm hors saison chaude, ce qui expose au scalp et au dessèchement — c'est un choix agronomique, pas un correctif. **Mesuré sur 8 640 scénarios : exactement trois champs touchés, tous des champs de compte-rendu ; `hauteur_tonte_recommandee_cm` est inchangée.** Le test qui existait verrouillait précisément l'ancien mensonge (il attendait un maximum de 8,0 avec une recommandation à 6,5) — recalé sur le contrat honnête, et cinq tests ajoutés.
+- **Les bornes de hauteur publiées annonçaient la config, pas la réalité (`decision_mowing.py`, `decision.py`, `binary_sensor.py`, `coordinator.py`).** Un plancher de 4,0 cm et un plafond de 6,5 cm s'appliquent **en plus** de la configuration et peuvent la rogner — mais `hauteur_tonte_min_cm` publiait quand même la valeur configurée. Sur l'installation de référence, l'attribut annonçait un minimum de **3,0 cm** alors que le système ne descend jamais sous 4,0 ; avec une config 3-8 cm, il annonçait un maximum de 8,0 cm alors que la recommandation plafonnait déjà à 6,5. Les bornes exposées sont désormais celles **réellement appliquées**, un nouvel attribut `hauteur_tonte_garde_fou_label` dit en clair lequel des deux garde-fous a resserré la config, et les valeurs configurées restent consultables sous des clés privées. **Le garde-fou n'est PAS retiré** : le supprimer ferait descendre la hauteur conseillée jusqu'à 3 cm hors saison chaude, ce qui expose au scalp et au dessèchement — c'est un choix agronomique, pas un correctif. **Mesuré sur 8 640 scénarios : exactement trois champs touchés, tous des champs de compte-rendu ; `hauteur_tonte_recommandee_cm` est inchangée.** Le test qui existait verrouillait précisément l'ancien mensonge (il attendait un maximum de 8,0 avec une recommandation à 6,5) — recalé sur le contrat honnête, et cinq tests ajoutés.
 - **Le seuil de tonte reste à 30 °C — vérifié contre la littérature, pas conservé par défaut.** Les graminées de saison fraîche entrent en stress dès que l'air dépasse durablement ~29 °C (85 °F), leur optimum se situant entre 15 et 24 °C. Relever le blocage à 32 °C ferait tondre un gazon déjà en souffrance, la coupe étant une blessure qui cicatrise mal par forte chaleur. La graduation existante est cohérente : déconseillé entre 25 et 30 °C, bloqué au-delà, plus un garde distinct « stress thermique » qui exige température ≥ 30 °C **et** ET0 ≥ 4.
 - **Hauteur maximale de 6 cm : limite de la machine, rien à corriger dans le code.** La littérature conseille 7,5 à 10 cm en été pour une graminée de saison fraîche — une herbe plus haute ombrage le sol, limite l'évaporation et enracine plus profond. La tondeuse plafonne à 6 cm, et le système demande déjà ce maximum : le plafond agronomique de 6,5 cm est donc **inerte** sur cette install. Constat conservé dans la référence d'architecture comme information matérielle, pas comme dette de code.
 
 ## 0.24.0
 Un même arrosage daté à 6 h d'écart selon qui le regardait — **824 tests verts**.
-- **Arrosage et tonte dataient le MÊME événement différemment (`water.py`, `guidance.py`, `decision_mowing.py`).** Sur un arrosage déclaré à la main avec la date seule, la tonte le plaçait à 06:00 et l'arrosage à 00:00 : le cooldown 24 h expirait donc **six heures avant** que la tonte n'estime le gazon ressuyé. Pire, le côté tonte lisait `declared_at` **avant** la date déclarée — une déclaration rétroactive (« j'ai arrosé avant-hier ») était donc datée du jour de la saisie : mesuré à **93 h d'erreur** sur un arrosage vieux de trois jours. Les deux sous-systèmes passent désormais par un résolveur unique, `water.resolve_history_moment` : horodatage machine exact s'il existe, sinon l'heure réelle de la déclaration **si elle tombe le jour déclaré**, sinon 06:00. Arbitrage de Kévin — « le déclarer à l'heure où l'arrosage a été déclaré » —, l'information étant déjà enregistrée mais lue d'un seul côté. Repli à 06:00 et non minuit : la règle est d'arroser à l'aube, donc c'est à la fois plus proche du réel et plus prudent sur le cooldown. **Mesuré sur 8 640 scénarios : un seul champ touché (`raison_decision`), un seul historique sur cinq, écart de 6,0 h constant, aucune décision modifiée.** Sept tests verrouillent le contrat entre les deux sous-systèmes.
+- **Arrosage et tonte dataient le MÊME événement différemment (`water.py`, `guidance.py`, `decision_mowing.py`).** Sur un arrosage déclaré à la main avec la date seule, la tonte le plaçait à 06:00 et l'arrosage à 00:00 : le cooldown 24 h expirait donc **six heures avant** que la tonte n'estime le gazon ressuyé. Pire, le côté tonte lisait `declared_at` **avant** la date déclarée — une déclaration rétroactive (« j'ai arrosé avant-hier ») était donc datée du jour de la saisie : mesuré à **93 h d'erreur** sur un arrosage vieux de trois jours. Les deux sous-systèmes passent désormais par un résolveur unique, `water.resolve_history_moment` : horodatage machine exact s'il existe, sinon l'heure réelle de la déclaration **si elle tombe le jour déclaré**, sinon 06:00. Arbitrage — « le déclarer à l'heure où l'arrosage a été déclaré » —, l'information étant déjà enregistrée mais lue d'un seul côté. Repli à 06:00 et non minuit : la règle est d'arroser à l'aube, donc c'est à la fois plus proche du réel et plus prudent sur le cooldown. **Mesuré sur 8 640 scénarios : un seul champ touché (`raison_decision`), un seul historique sur cinq, écart de 6,0 h constant, aucune décision modifiée.** Sept tests verrouillent le contrat entre les deux sous-systèmes.
 - **Le garde-fou `auto_irrigation_user_confirmed` est supprimé (`coordinator.py`).** Lu pour refuser l'arrosage automatique, mais jamais écrit ni stocké : il ne s'est jamais déclenché. L'interrupteur « arrosage automatique », lui bien câblé et vérifié en amont, joue déjà ce rôle. Les deux tests qui le « couvraient » fournissaient la clé à la main — ce que la production ne fait jamais — et validaient donc une branche morte ; ils sont remplacés par deux tests de non-régression qui échouent si la garde inerte réapparaît.
 - **`decision.py` n'est pas une façade : son entête mentait (corrigé).** Un audit l'a soupçonné supprimable — il annonçait « garde l'API historique mais délègue la logique métier ». En réalité son tiers haut délègue, mais ses deux tiers bas sont **l'unique point d'assemblage** des ~210 clés du snapshot que lisent toutes les entités, dont `next_action_display` et `raison_blocage_tonte`, qui n'ont aucun autre producteur. Il est chargé à chaque cycle via `gazon_brain`. L'entête décrit désormais les deux moitiés, signale que `compute_subphase` ne se comporte PAS comme son homonyme de `phases.py`, et nomme les vraies façades legacy restantes.
 - **Deux clés mortes retirées du snapshot** (`decision.py`, `binary_sensor.py`). `objectif_mm_executable` recopiait `objectif_mm` sans aucun consommateur dans le dépôt ni exposition sur les 74 entités gazon (vérifié sur l'install). `irrigation_need_mm` n'a **jamais eu de producteur** : elle valait toujours `None`, disparaissait du snapshot, et `besoin_hydrique_mm` retombait en silence sur `objectif_mm` — ce repli est désormais écrit franchement, valeur exposée strictement inchangée.
 
 ### Correction d'une analyse erronée
-Un arbitrage a été soumis à Kévin sur une prémisse fausse : la clé `application_block_reason`, lue mais produite nulle part, avait été présentée comme « un nom qui a dérivé de `block_reason` », avec la conclusion que huit gardes du moteur de recommandation étaient inertes. **Les deux affirmations étaient fausses.** `block_reason` porte le motif de blocage de l'**arrosage** (`cooldown_24h`, `sol_deja_humide`…), pas celui d'une application produit : rebranché, le moteur aurait refusé toute recommandation dès que l'arrosage est en cooldown — l'état le plus courant — en affichant un code interne comme motif. Et les gardes ne sont pas inertes : les quatre conditions réelles (`application_block_active`, arrosage post-application en attente, délai en cours, statut bloqué) se déclenchent chacune avec sa phrase en clair — vérifié. Le rebranchement a été annulé, le piège documenté aux deux sites, et deux tests ajoutés pour qu'il ne soit pas retenté.
+Un arbitrage a été soumis sur une prémisse fausse : la clé `application_block_reason`, lue mais produite nulle part, avait été présentée comme « un nom qui a dérivé de `block_reason` », avec la conclusion que huit gardes du moteur de recommandation étaient inertes. **Les deux affirmations étaient fausses.** `block_reason` porte le motif de blocage de l'**arrosage** (`cooldown_24h`, `sol_deja_humide`…), pas celui d'une application produit : rebranché, le moteur aurait refusé toute recommandation dès que l'arrosage est en cooldown — l'état le plus courant — en affichant un code interne comme motif. Et les gardes ne sont pas inertes : les quatre conditions réelles (`application_block_active`, arrosage post-application en attente, délai en cours, statut bloqué) se déclenchent chacune avec sa phrase en clair — vérifié. Le rebranchement a été annulé, le piège documenté aux deux sites, et deux tests ajoutés pour qu'il ne soit pas retenté.
 
 ## 0.23.0
-Arbitrages tranchés avec Kévin, sources agronomiques à l'appui — **815 tests verts**.
+Arbitrages tranchés, sources agronomiques à l'appui — **815 tests verts**.
 - **L'arrosage d'incorporation post-produit CRÉDITE désormais la réserve du sol** (`water.py`, `gazon_brain.py`). Ses 5 à 10 mm ont pour BUT de faire pénétrer le produit dans le sol : cette eau atteint la zone racinaire. Ne pas la compter sous-estimait la réserve d'autant et provoquait une recharge inutile le lendemain matin, en silence. Le motif historique — « les arrosages techniques ne rechargent pas » — reste vrai pour les 3 mm de rafraîchissement du soir, qui s'évaporent par fonction, mais ne l'était pas pour une incorporation. Les deux notions sont désormais séparées : l'incorporation entre dans le crédit de réserve, reste hors du garde-fou hebdomadaire (un produit ne grignote pas le budget d'arrosage du gazon), et le rafraîchissement reste exclu des deux.
 - **Le facteur du plafond hebdomadaire est renommé et redocumenté, valeur inchangée.** Il s'appelait « marge de rattrapage » et le commentaire d'audit le disait annulé en pratique ; les deux étaient faux. Le plafond se calcule avec le Kc typique (0,80) alors que le Kc réel vaut 0,92 dès qu'une tonte de moins de 8 jours est enregistrée — et 0,80 × 1,15 = 0,92. Ce facteur **aligne** donc le plafond sur la demande réelle. Le retirer l'aurait serré SOUS le besoin du gazon (33,6 mm/sem au lieu de 38,6 à ET0 = 6) : vérifié, trois tests l'ont confirmé avant livraison.
 - **L'exception « déficit critique » de l'arrosage du soir n'est PAS morte** — un audit l'avait crue telle. Sa condition se lit « le gazon n'a rien reçu de toute la semaine », pas « rien reçu aujourd'hui » : c'est un filet pour l'absence prolongée, l'arrosage coupé ou un blocage d'une semaine. Vérifié atteignable (déficit −5 mm, aucun arrosage depuis 7 jours, 26 °C), et verrouillé par cinq tests pour qu'un futur audit ne la déclare plus morte.
@@ -4972,7 +4972,7 @@ Durcissement de l'accumulation horaire introduite en 0.19.0, après un audit adv
 - **Sans rayonnement NI nébulosité, on rend la main au modèle (`coordinator.py`)** : le calcul supposait alors un ciel à 50 % (soit quasi clair) et vidait la réserve à ce rythme **tous les jours, pluie comprise**. Il retombe désormais sur le prorata de l'ET0 journalière, qui tient compte de la météo du jour.
 - **Robustesse annexe** : horodatage persisté naïf face à un `now` aware (`TypeError` dans un chemin exécuté toutes les 2 min) traité comme illisible ; `ZeroDivisionError`/`OverflowError` sur températures absurdes rattrapées ; unité de vent normalisée aussi dans le calcul HORAIRE (un vent en m/s était divisé par 3,6 en trop → **ET0 −12 %**), via une fonction partagée avec l'ET0 journalière.
 - **Estimation du prochain arrosage recalée (`water.py`)** : elle comparait la réserve au seuil MAD sans tenir compte du **déclenchement à l'aube** (qui part le matin du jour où la réserve VA franchir le seuil). Elle annonçait donc « demain » le matin même où l'arrosage partait. Affichage seul, aucune décision modifiée.
-- **Commentaires et documentation remis en accord avec le code** : plusieurs commentaires affirmaient que l'ET0 horaire « n'entre dans aucune décision » (faux depuis la 0.19.0) ou que le ledger débitait l'ET0 brute (faux depuis la 0.17.3) — ils invitaient à supprimer ou « re-corriger » du code vital. Les deux nouvelles entrées de configuration sont désormais **caviardées dans les diagnostics** (elles fuitaient en clair dans un rapport joint à une issue) et **documentées dans le README**. Un test de non-régression égaré dans le fichier supprimé en 0.18.3 (couverture du repli « pas de ledger sol → modèle déficit », protégé par le CLAUDE.md) a été relogé.
+- **Commentaires et documentation remis en accord avec le code** : plusieurs commentaires affirmaient que l'ET0 horaire « n'entre dans aucune décision » (faux depuis la 0.19.0) ou que le ledger débitait l'ET0 brute (faux depuis la 0.17.3) — ils invitaient à supprimer ou « re-corriger » du code vital. Les deux nouvelles entrées de configuration sont désormais **caviardées dans les diagnostics** (elles fuitaient en clair dans un rapport joint à une issue) et **documentées dans le README**. Un test de non-régression égaré dans le fichier supprimé en 0.18.3 (couverture du repli « pas de ledger sol → modèle déficit », protégé par la règle du projet) a été relogé.
 
 ## 0.19.1
 La **projection de déclenchement à l'aube** raisonne enfin dans la même unité que le bilan sol — **748 tests verts**.
