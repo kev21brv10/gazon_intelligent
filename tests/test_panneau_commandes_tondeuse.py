@@ -81,6 +81,28 @@ const sorties = cas.map(() => null);
     const p = fabriquer(c);
     if (c.type === "carte") {
       sorties[i] = { html: p._commandesTondeuseHtml() };
+    } else if (c.type === "resumes") {
+      // Les quatre phrases des automatismes du volet, d'après les valeurs données (le registre est simulé).
+      p._donnees.registre = { reglages: [] };  // `_registre` est un accesseur sur `_donnees`
+      p._reglage = (cle) => ({ cle });
+      p._valeur = (cle) => c.valeurs[cle];
+      sorties[i] = { resumes: p._garageResumes() };
+    } else if (c.type === "resumes_sans_registre") {
+      sorties[i] = { resumes: p._garageResumesSiConnus() };
+    } else if (c.type === "regler_garage") {
+      // Le clic « Régler le garage » : on bascule sur Réglages, puis on vise le premier automatisme du volet.
+      const trace = [];
+      p._choisirVue = (vue) => trace.push(["vue", vue]);
+      p._allerAuReglage = (cle, onglet) => trace.push(["aller", cle, onglet]);
+      const bouton = { dataset: { action: "regler-garage" }, disabled: false, closest: () => null };
+      p._surClic({ target: { closest: (sel) => (sel === "[data-action]" ? bouton : null) } });
+      sorties[i] = { trace };
+    } else if (c.type === "pilote_en_ligne") {
+      sorties[i] = { enLigne: p._pilotageEnLigne() };
+    } else if (c.type === "garage") {
+      // La carte « Le garage » de l'onglet Tonte (les commandes du volet y vivent, plus dans la carte de commande).
+      p._garageResumesSiConnus = () => (c.resumes === undefined ? null : c.resumes);
+      sorties[i] = { html: p._carteGarageTonteHtml() };
     } else if (c.type === "onglet") {
       // L'onglet Tonte COMPLET, pas la carte seule : la carte doit y être posée.
       p._mosaique = (items) => items.map((item) => item[0]).join("");
@@ -104,13 +126,17 @@ const sorties = cas.map(() => null);
       await p._commande(c.nom, { dataset: {} });
       sorties[i] = { messages: p.messages, toasts: p.toasts };
     } else if (c.type === "navigation") {
-      p._page = { scrollTo: () => {} };
+      p.defilements = [];
+      p._page = { scrollTo: (o) => p.defilements.push(o.top) };
+      p._hauteurAvantLesOnglets = () => 485;
+      p._chargerHistorique = () => {};
       p._ongletAccueil = "tonte";
       const vue = (() => `${p._garageConfirmation === undefined ? "-" : p._garageConfirmation}/${p._tondeuseConfirmation === undefined ? "-" : p._tondeuseConfirmation}`);
       const trace = { avant: vue() };
       if (c.geste === "onglet") {
-        clic(p, { "[data-onglet-accueil]": { dataset: { ongletAccueil: "apercu" } } });
+        clic(p, { "[data-onglet-accueil]": { dataset: { ongletAccueil: c.cible || "apercu" } } });
         trace.onglet = p._ongletAccueil;
+        trace.defilements = p.defilements;
       } else if (c.geste === "vue") {
         p._choisirVue("reglages");
         trace.vue = p._vue;
@@ -171,6 +197,12 @@ DEHORS = {**A_QUAI, "mower_is_docked": False, "mower_is_outside": True, "mower_j
 def _carte(attributs: dict, **extra) -> str:
     """Le HTML de la carte, apostrophes et guillemets déséchappés : on lit ce que verra l'utilisateur."""
     (sortie,) = _rendre([{"type": "carte", "attributs": attributs, **extra}])
+    return html_module.unescape(sortie["html"])
+
+
+def _garage(attributs: dict, **extra) -> str:
+    """Le HTML de la carte « Le garage », déséchappé comme `_carte`."""
+    (sortie,) = _rendre([{"type": "garage", "attributs": attributs, **extra}])
     return html_module.unescape(sortie["html"])
 
 
@@ -374,9 +406,9 @@ class VoletDuGarageDansLaCarteTests(unittest.TestCase):
     """Demande du 04/10/2026 : « les actions du garage (volet) ne sont pas dans Accueil → Tonte, ce serait bien de les avoir là aussi ».
     Mêmes boutons, mêmes confirmations et mêmes refus que dans Installation → Tondeuse → Garage."""
 
-    def test_le_volet_enregistre_est_commandable_depuis_la_carte(self) -> None:
-        html = _carte(A_QUAI, volet="open")
-        self.assertIn('class="volet-tonte"', html)
+    def test_le_volet_enregistre_est_commandable_depuis_la_garage(self) -> None:
+        html = _garage(A_QUAI, volet="open")
+        self.assertIn('carte-garage', html)
         self.assertIn("Garage tondeuse", html)
         self.assertIn("ouvert", html)
         self.assertIn('data-garage-demander="ouvrir"', html)
@@ -396,7 +428,7 @@ class VoletDuGarageDansLaCarteTests(unittest.TestCase):
             ("unknown", A_QUAI, "fermer", False, "ne répond pas"),
         ):
             with self.subTest(volet=volet, verbe=verbe, dehors=attributs is DEHORS):
-                html = _carte(attributs, volet=volet)
+                html = _garage(attributs, volet=volet)
                 repere = f'data-garage-demander="{verbe}"'
                 self.assertIn(repere, html)
                 self.assertEqual(_actif(html, repere), actif)
@@ -405,33 +437,33 @@ class VoletDuGarageDansLaCarteTests(unittest.TestCase):
 
     def test_la_fermeture_exige_la_tondeuse_confirmee_a_sa_base(self) -> None:
         """Position inconnue : on ne ferme pas à l'aveugle (même règle qu'Installation)."""
-        html = _carte({**A_QUAI, "mower_is_docked": False, "mower_is_outside": False}, volet="open")
+        html = _garage({**A_QUAI, "mower_is_docked": False, "mower_is_outside": False}, volet="open")
         self.assertFalse(_actif(html, 'data-garage-demander="fermer"'))
         self.assertIn("pas confirmée", _bouton(html, 'data-garage-demander="fermer"'))
 
     def test_sans_volet_enregistre_ou_sans_etat_aucune_ligne_de_volet(self) -> None:
-        self.assertNotIn("volet-tonte", _carte(A_QUAI, sans_volet=True))
-        self.assertNotIn("data-garage-demander", _carte(A_QUAI, sans_volet=True))
-        self.assertNotIn("volet-tonte", _carte(A_QUAI, volet=None))
+        self.assertNotIn("carte-garage", _garage(A_QUAI, sans_volet=True))
+        self.assertNotIn("data-garage-demander", _garage(A_QUAI, sans_volet=True))
+        self.assertNotIn("carte-garage", _garage(A_QUAI, volet=None))
 
     def test_un_lecteur_non_administrateur_ne_commande_pas_le_volet(self) -> None:
-        html = _carte(A_QUAI, volet="open", admin=False)
+        html = _garage(A_QUAI, volet="open", admin=False)
         for verbe in ("ouvrir", "fermer"):
             self.assertFalse(_actif(html, f'data-garage-demander="{verbe}"'))
 
     def test_la_confirmation_dit_ce_qui_va_se_passer_et_cible_le_volet_enregistre(self) -> None:
-        ouvrir = _carte(A_QUAI, volet="closed", confirmation_volet="ouvrir")
+        ouvrir = _garage(A_QUAI, volet="closed", confirmation_volet="ouvrir")
         self.assertIn("Ouvrir le volet ?", ouvrir)
         self.assertIn('data-commande="garage-ouvrir"', ouvrir)
         self.assertIn('data-volet="cover.garage"', ouvrir)
         self.assertIn("data-garage-annuler", ouvrir)
-        fermer = _carte(A_QUAI, volet="open", confirmation_volet="fermer")
+        fermer = _garage(A_QUAI, volet="open", confirmation_volet="fermer")
         self.assertIn("Fermer le volet ?", fermer)
         self.assertIn('data-commande="garage-fermer"', fermer)
         self.assertIn("la tondeuse n'est pas dehors", fermer)
 
     def test_une_confirmation_devenue_impossible_est_annulee_en_clair(self) -> None:
-        html = _carte(DEHORS, volet="open", confirmation_volet="fermer")
+        html = _garage(DEHORS, volet="open", confirmation_volet="fermer")
         self.assertIn("La confirmation est annulée", html)
         self.assertNotIn('data-commande="garage-fermer"', html)
 
@@ -478,10 +510,10 @@ class VoletDuGarageDansLaCarteTests(unittest.TestCase):
 
     def test_un_volet_sans_la_fonction_n_est_pas_commande(self) -> None:
         """Capacités du volet (OPEN = 1, CLOSE = 2) : sans fermeture, le bouton Fermer est grisé."""
-        html = _carte(A_QUAI, volet="open", volet_attributs={"friendly_name": "Garage", "supported_features": 1})
+        html = _garage(A_QUAI, volet="open", volet_attributs={"friendly_name": "Garage", "supported_features": 1})
         self.assertFalse(_actif(html, 'data-garage-demander="fermer"'))
         self.assertIn("ne sait pas se fermer", _bouton(html, 'data-garage-demander="fermer"'))
-        self.assertFalse(_actif(_carte(A_QUAI, volet="closed", volet_attributs={"friendly_name": "G", "supported_features": 2}),
+        self.assertFalse(_actif(_garage(A_QUAI, volet="closed", volet_attributs={"friendly_name": "G", "supported_features": 2}),
                                 'data-garage-demander="ouvrir"'))
 
 
@@ -598,6 +630,213 @@ class RefusTests(unittest.TestCase):
 
     def test_sans_volet_enregistre_son_etat_ne_compte_pas(self) -> None:
         self.assertEqual(_refus("demarrer", A_QUAI, volet=None, sans_volet=True), "")
+
+
+
+def _trajet(attributs: dict, **extra) -> str:
+    """Le schéma garage → volet → pelouse seul (la carte de commande le contient)."""
+    html = _carte(attributs, **extra)
+    debut = html.find('<div class="trajet')
+    return "" if debut < 0 else html[debut:html.index("</div>\n    </div>", debut) + len("</div>\n    </div>")]
+
+
+@unittest.skipUnless(NODE, "Node n'est pas installé")
+class SchemaGarageVoletPelouseTests(unittest.TestCase):
+    """Maquette du panneau : où est la tondeuse et que fait le volet, en un coup d'œil."""
+
+    def test_a_quai_le_garage_est_allume_et_le_volet_ferme_est_plein(self) -> None:
+        schema = _trajet(A_QUAI, volet="closed")
+        self.assertIn('<div class="tj-lieu ici">', schema)
+        self.assertIn("tondeuse à quai", schema)
+        self.assertIn("personne dehors", schema)
+        self.assertIn('<i style="height:100%">', schema)
+        self.assertNotIn("anomalie", schema)
+
+    def test_dehors_c_est_la_pelouse_qui_est_allumee_et_le_garage_est_vide(self) -> None:
+        schema = _trajet(DEHORS, volet="open")
+        self.assertIn('class="tj-lieu tj-gazon ici"', schema)
+        self.assertIn("tondeuse dehors", schema)
+        self.assertIn("vide", schema)
+        self.assertIn('<i style="height:16%">', schema)
+        self.assertIn("tj-porte open", schema)
+
+    def test_un_volet_ferme_alors_que_la_tondeuse_est_dehors_est_une_anomalie(self) -> None:
+        schema = _trajet(DEHORS, volet="closed")
+        self.assertIn('class="trajet anomalie"', schema)
+        self.assertIn("fermé alors que la tondeuse est dehors", schema)
+
+    def test_une_position_inconnue_n_est_jamais_devinee(self) -> None:
+        schema = _trajet({**A_QUAI, "mower_is_docked": False, "mower_is_outside": False}, volet="open")
+        self.assertEqual(schema.count("position inconnue"), 3)  # étiquette lue + garage + pelouse
+        self.assertNotIn(" ici", schema)
+
+    def test_la_position_publiee_par_le_volet_dessine_le_rideau_et_s_affiche(self) -> None:
+        schema = _trajet(A_QUAI, volet="opening", volet_attributs={"friendly_name": "Garage", "current_position": 40})
+        self.assertIn('<i style="height:60%">', schema)
+        self.assertIn("ouverture en cours · 40 %", schema)
+        self.assertIn("tj-porte opening", schema)
+
+    def test_une_alerte_du_volet_publiee_par_l_integration_met_le_schema_en_alerte(self) -> None:
+        schema = _trajet({**A_QUAI, "mower_garage_alert": "volet_bloque"}, volet="open")
+        self.assertIn('class="trajet anomalie"', schema)
+
+    def test_sans_volet_enregistre_il_n_y_a_pas_de_schema(self) -> None:
+        self.assertNotIn('class="trajet', _carte(A_QUAI, sans_volet=True))
+        self.assertNotIn('class="trajet', _carte(A_QUAI, volet=None))
+
+    def test_le_schema_a_un_texte_alternatif(self) -> None:
+        self.assertIn('aria-label="La tondeuse est au garage, le volet est fermé"', _carte(A_QUAI, volet="closed"))
+        self.assertIn('aria-label="La tondeuse est sur la pelouse, le volet est ouvert"', _carte(DEHORS, volet="open"))
+
+
+@unittest.skipUnless(NODE, "Node n'est pas installé")
+class DefilementAuChangementDOngletTests(unittest.TestCase):
+    def _defilements(self, cible: str) -> list[int]:
+        (sortie,) = _rendre([{"type": "navigation", "geste": "onglet", "cible": cible, "attributs": A_QUAI}])
+        return sortie["defilements"]
+
+    def test_l_apercu_recommence_par_le_bandeau(self) -> None:
+        self.assertEqual(self._defilements("apercu"), [0])
+
+    def test_les_autres_onglets_vont_a_leur_contenu(self) -> None:
+        for cible in ("arrosage", "tonte", "gazon", "meteo", "produits"):
+            with self.subTest(onglet=cible):
+                self.assertEqual(self._defilements(cible), [485])
+
+
+@unittest.skipUnless(NODE, "Node n'est pas installé")
+class PiloteEtRaisonsDansLaCarteTests(unittest.TestCase):
+    def test_le_pilote_est_dans_la_carte_de_commande(self) -> None:
+        html = _carte(A_QUAI)
+        self.assertIn('class="pilote-l"', html)
+        self.assertIn("Pilotage désactivé", html)
+        self.assertIn('pilote-point desactive', html)
+
+    def test_un_pilote_actif_montre_sa_derniere_commande_et_son_point_plein(self) -> None:
+        html = _carte({**A_QUAI, "mower_control_mode": "actif", "mower_control_last_action": "open_cover",
+                       "mower_control_last_action_at": "2026-10-03T10:31:00+00:00"})
+        self.assertIn("Pilotage actif", html)
+        self.assertIn("pilote-point actif", html)
+        self.assertIn("Dernière commande envoyée : <b>ouverture du garage</b>", html)
+
+    def test_pendant_une_confirmation_la_carte_de_commande_n_a_plus_le_pilote_qui_garde_sa_carte(self) -> None:
+        html = _carte(A_QUAI, confirmation="demarrer")
+        self.assertNotIn('class="pilote-l"', html)
+        (a_quai,) = _rendre([{"type": "pilote_en_ligne", "attributs": A_QUAI}])
+        (confirme,) = _rendre([{"type": "pilote_en_ligne", "attributs": A_QUAI, "confirmation": "demarrer"}])
+        (sans_tondeuse,) = _rendre([{"type": "pilote_en_ligne", "attributs": {}}])
+        (lecteur,) = _rendre([{"type": "pilote_en_ligne", "attributs": A_QUAI, "confirmation": "demarrer", "admin": False}])
+        self.assertTrue(a_quai["enLigne"])
+        self.assertFalse(confirme["enLigne"], "la carte à part reprend le pilote pendant la confirmation")
+        self.assertFalse(sans_tondeuse["enLigne"])
+        self.assertTrue(lecteur["enLigne"], "un lecteur n'a pas de confirmation : le pilote reste en ligne")
+
+    def test_un_bouton_grise_dit_pourquoi_sous_les_boutons(self) -> None:
+        html = _carte(DEHORS)
+        self.assertIn('<ul class="raisons">', html)
+        self.assertIn("<li><b>Démarrer la tonte</b> : La tondeuse doit être à sa base pour partir.</li>", html)
+        self.assertIn("<li><b>Coupe de bordure</b> :", html)
+        self.assertNotIn("<li><b>Retour à la base</b>", html)
+        self.assertNotIn("<li><b>Pause</b>", html)
+
+    def test_a_quai_ce_sont_le_retour_et_la_pause_qui_sont_expliques(self) -> None:
+        html = _carte(A_QUAI)
+        self.assertIn("<li><b>Retour à la base</b> : La tondeuse est déjà à sa base.</li>", html)
+        self.assertIn("<li><b>Pause</b> :", html)
+        self.assertNotIn("<li><b>Démarrer la tonte</b>", html)
+
+    def test_une_tondeuse_en_pause_explique_la_reprise_pas_la_pause(self) -> None:
+        # En pause à la base : « Reprendre » remplace « Pause », et c'est LUI qui est expliqué (rien à reprendre).
+        html = _carte({**A_QUAI, "mower_job_completion_state": "en_pause"})
+        self.assertIn("<li><b>Reprendre</b> :", html)
+        self.assertNotIn("<li><b>Pause</b>", html)
+
+    def test_rien_a_expliquer_pas_de_liste(self) -> None:
+        html = _carte({**A_QUAI, "mower_is_docked": True}, admin=True)
+        self.assertEqual(html.count('<ul class="raisons">') <= 1, True)
+        sortie = _carte({**DEHORS, "mower_job_completion_state": "en_cours"})
+        self.assertNotIn("<li><b>Retour à la base</b>", sortie)
+
+
+RESUMES = {
+    "tondeuse_garage_ouvrir_avant_depart": True, "tondeuse_garage_ouverture_min": 95,
+    "tondeuse_garage_avance_ouverture_secondes": 120,
+    "tondeuse_garage_ouvrir_pour_retour": True, "tondeuse_garage_fermer_apres_retour": True,
+    "tondeuse_garage_delai_fermeture_secondes": 120, "tondeuse_garage_delai_fermeture_manuel_secondes": 600,
+    "tondeuse_garage_ferme_pendant_tonte": False, "tondeuse_garage_delai_fermeture_tonte_secondes": 0,
+    "tondeuse_garage_tentatives_max": 3, "tondeuse_garage_delai_max_mouvement_secondes": 180,
+}
+
+
+def _resumes(**valeurs) -> dict | None:
+    (sortie,) = _rendre([{"type": "resumes", "attributs": {}, "valeurs": {**RESUMES, **valeurs}}])
+    return sortie["resumes"]
+
+
+@unittest.skipUnless(NODE, "Node n'est pas installé")
+class CarteLeGarageTests(unittest.TestCase):
+    """La carte « Le garage » de l'onglet Tonte : état, commandes, résumé des automatismes, lien vers leurs réglages."""
+
+    def test_les_quatre_scenarios_sont_resumes_avec_leurs_valeurs(self) -> None:
+        r = _resumes()
+        self.assertIn("Ouverture automatique", r["avant"])
+        self.assertIn("passage à 95 %", r["avant"])
+        self.assertIn("fermeture après", r["retour"])
+        self.assertEqual(r["pendant"], "Volet laissé ouvert tant que la tondeuse est dehors")
+        self.assertIn("3 tentatives au plus", r["silence"])
+
+    def test_les_resumes_suivent_les_reglages(self) -> None:
+        self.assertIn("Ouverture manuelle", _resumes(tondeuse_garage_ouvrir_avant_depart=False)["avant"])
+        self.assertIn("reste ouvert", _resumes(tondeuse_garage_fermer_apres_retour=False)["retour"])
+        pendant = _resumes(tondeuse_garage_ferme_pendant_tonte=True, tondeuse_garage_delai_fermeture_tonte_secondes=60)["pendant"]
+        self.assertIn("Volet fermé dès qu'elle tond (après", pendant)
+        self.assertIn("sans attente", _resumes(tondeuse_garage_ferme_pendant_tonte=True)["pendant"])
+        self.assertIn("5 tentatives", _resumes(tondeuse_garage_tentatives_max=5)["silence"])
+
+    def test_un_registre_qui_ne_connait_pas_ces_reglages_ne_fait_pas_planter_l_onglet(self) -> None:
+        (sortie,) = _rendre([{"type": "resumes_sans_registre", "attributs": {}}])
+        self.assertIsNone(sortie["resumes"])
+
+    def test_la_carte_montre_l_etat_les_commandes_et_les_quatre_resumes(self) -> None:
+        html = _garage(A_QUAI, volet="open", resumes={"avant": "AV", "retour": "RE", "pendant": "PE", "silence": "SI"})
+        self.assertIn("<h3>Le garage</h3>", html)
+        self.assertIn("Garage tondeuse", html)
+        self.assertIn('data-garage-demander="fermer"', html)
+        for titre, texte in (("Avant le départ", "AV"), ("Au retour", "RE"), ("Pendant la tonte", "PE"), ("Si le volet ne répond pas", "SI")):
+            self.assertIn(f"<li><b>{titre}</b><span>{texte}</span></li>", html)
+
+    def test_sans_resumes_la_carte_garde_ses_commandes_mais_pas_le_lien(self) -> None:
+        html = _garage(A_QUAI, volet="open")
+        self.assertIn('data-garage-demander="fermer"', html)
+        self.assertNotIn("gar-reg", html)
+        self.assertNotIn("Régler le garage", html)
+
+    def test_le_lien_regler_le_garage_est_propose_avec_les_resumes(self) -> None:
+        html = _garage(A_QUAI, volet="closed", resumes={"avant": "a", "retour": "b", "pendant": "c", "silence": "d"})
+        self.assertIn('data-action="regler-garage"', html)
+        self.assertIn("Régler le garage", html)
+
+    def test_le_clic_mene_aux_reglages_du_garage(self) -> None:
+        (sortie,) = _rendre([{"type": "regler_garage", "attributs": A_QUAI}])
+        self.assertEqual(sortie["trace"], [["vue", "reglages"], ["aller", "tondeuse_garage_ouvrir_avant_depart", "installation"]])
+
+    def test_pas_de_carte_sans_volet_enregistre_ni_sans_etat(self) -> None:
+        self.assertEqual(_garage(A_QUAI, sans_volet=True), "")
+        self.assertEqual(_garage(A_QUAI, volet=None), "")
+
+    def test_la_carte_de_commande_ne_porte_plus_les_boutons_du_volet(self) -> None:
+        html = _carte(A_QUAI, volet="open")
+        self.assertNotIn("data-garage-demander", html)
+        self.assertNotIn("volet-tonte", html)
+
+
+@unittest.skipUnless(NODE, "Node n'est pas installé")
+class CarteGarageDansLOngletTests(unittest.TestCase):
+    def test_l_onglet_tonte_pose_les_deux_cartes(self) -> None:
+        (sortie,) = _rendre([{"type": "onglet", "attributs": {**A_QUAI, "tonte_statut": "autorisee", "gazon_permet_tonte": True,
+                                                            "machine_permet_tonte": True}}])
+        self.assertIn("Commander la tondeuse", sortie["html"])
+        self.assertIn("<h3>Le garage</h3>", sortie["html"])
 
 
 if __name__ == "__main__":

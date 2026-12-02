@@ -149,6 +149,16 @@ class RubanJourTests(unittest.TestCase):
         self.assertIn('class="maintenant" style="left:74.65%"', html)
         self.assertIn("17 h 55", html)
 
+    def test_l_etiquette_du_curseur_reste_dans_la_frise_aux_deux_bords(self) -> None:
+        # 9 % de 1 440 min = 129,6 min ; 91 % = 1 310,4 min : en deçà / au-delà, l'étiquette s'aligne sur le bord.
+        for minute, classe in (
+            (30, "maintenant bord-g"), (129, "maintenant bord-g"), (130, "maintenant"),
+            (12 * 60, "maintenant"), (1310, "maintenant"), (1311, "maintenant bord-d"), (23 * 60 + 50, "maintenant bord-d"),
+        ):
+            with self.subTest(minute=minute):
+                (html,) = _rendre([{"minute": minute}])
+                self.assertIn(f'<div class="{classe}" style="left:', html)
+
     def test_la_frise_est_lisible_sans_la_voir(self) -> None:
         (html,) = _rendre([{}])
         self.assertIn('role="img"', html)
