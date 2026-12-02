@@ -68,6 +68,9 @@ const RANGEE_MOSAIQUE_PX = 4;
 // appliqué en CSS (`zoom`) ; le navigateur rapporte alors les mesures à l'écran, d'où la division
 // dans `_caserMosaique`, dont les rangées de 4 px sont, elles, dans l'espace de mise en page.
 const ECHELLE_PANNEAU = 0.9;
+// Sur téléphone (`narrow`), c'est l'inverse : le texte courant y tombait à 10-12 px une fois réduit, et seuls les
+// gros titres restaient grands. On le grossit d'un dixième et on plafonne les titres (bloc « Téléphone » du CSS).
+const ECHELLE_TELEPHONE = 1.1;
 
 // ─── Mise en page des onglets du registre ────────────────────────────────────────────────
 // Un réglage du registre absent d'ici n'est pas perdu : il tombe dans « Autres réglages ».
@@ -2094,6 +2097,8 @@ input[type="range"][disabled] { cursor: default; opacity: .5; }
   position: absolute; top: -26px; left: 0; transform: translateX(-50%); background: var(--gz-craie); color: var(--gz-gazon-a);
   font-size: 13px; font-weight: 600; line-height: 1; padding: 5px 8px; border-radius: 5px; white-space: nowrap;
 }
+.ruban-jour .maintenant.bord-g span { transform: translateX(-2px); }
+.ruban-jour .maintenant.bord-d span { transform: translateX(calc(-100% + 2px)); }
 .ruban-jour .echelle { position: relative; height: 28px; }
 .ruban-jour .echelle span { position: absolute; top: 5px; transform: translateX(-50%); font-size: 12px; opacity: .82; font-variant-numeric: tabular-nums; }
 .ruban-jour .echelle span::before { content: ""; position: absolute; left: 50%; top: -5px; height: 4px; border-left: 1px solid rgba(244, 247, 238, .55); }
@@ -3366,9 +3371,58 @@ dialog.dialogue::backdrop { background: rgba(10, 18, 12, .6); }
 
 @container page (max-width: 640px) { .dialogue-corps { padding: 8px 18px; } .dialogue-pied { padding: 14px 18px 20px; } }
 
+/* Carte « Commander la tondeuse » : le pilote, le schéma garage → volet → pelouse, les raisons. */
+:host { --gz-trait-fort: color-mix(in srgb, var(--gz-texte) 32%, transparent); }
+.pilote-l { display: flex; gap: 12px; align-items: flex-start; font-size: 15px; margin: 2px 0 6px; }
+.pilote-l > div > b { display: block; font-weight: 600; }
+.pilote-l span:not(.pilote-point) { display: block; color: var(--gz-doux); font-size: 14.5px; }
+.pilote-l p { margin: 4px 0 0; font-size: 14.5px; color: var(--gz-doux); }
+.pilote-l p b { color: var(--gz-texte); font-weight: 600; }
+.pilote-point { width: 12px; height: 12px; border-radius: 50%; margin-top: 6px; flex: none; border: 2px solid var(--gz-trait-fort); }
+.pilote-point.actif { background: var(--gz-gazon-a); border-color: var(--gz-gazon-a); }
+.pilote-point.observation { background: var(--gz-soleil-peint); border-color: var(--gz-ambre); }
+.trajet { position: relative; display: grid; grid-template-columns: 1fr 120px 1fr; align-items: start; padding: 10px 0 6px; }
+.trajet::before { content: ""; position: absolute; left: 14%; right: 14%; top: 44px; border-top: 2px dashed var(--gz-trait-fort); }
+.tj-lieu, .tj-porte { position: relative; display: grid; justify-items: center; gap: 4px; text-align: center; font-size: 13.5px; color: var(--gz-doux); }
+.tj-lieu b, .tj-porte b { color: var(--gz-texte); font-weight: 600; font-size: 15px; }
+.tj-ico { width: 68px; height: 68px; border-radius: 50%; display: grid; place-items: center; border: 2px dashed var(--gz-trait-fort); background: var(--gz-carte); color: var(--gz-doux); position: relative; z-index: 1; --mdc-icon-size: 30px; }
+.tj-lieu.ici .tj-ico { border-style: solid; border-color: var(--gz-gazon-a); background: color-mix(in srgb, var(--gz-gazon-a) 16%, var(--gz-carte)); color: var(--gz-gazon-a); }
+.tj-lieu.tj-gazon .tj-ico { border-radius: 18px; }
+.tj-lieu.tj-gazon.ici .tj-ico { background: repeating-linear-gradient(90deg, color-mix(in srgb, var(--gz-gazon-a) 16%, var(--gz-carte)) 0 9px, color-mix(in srgb, var(--gz-gazon-a) 30%, var(--gz-carte)) 9px 18px); }
+.tj-cadre { position: relative; width: 40px; height: 68px; border: 2px solid var(--gz-trait-fort); border-bottom-width: 4px; border-radius: 6px 6px 0 0; overflow: hidden; background: var(--gz-carte); z-index: 1; }
+.tj-cadre i { position: absolute; left: 0; right: 0; top: 0; background: repeating-linear-gradient(0deg, var(--gz-doux) 0 4px, transparent 4px 7px); transition: height .5s; }
+.tj-porte.open .tj-cadre { border-color: var(--gz-gazon-a); }
+.tj-porte.open .tj-cadre i { background: repeating-linear-gradient(0deg, var(--gz-gazon-a) 0 4px, transparent 4px 7px); }
+.tj-porte.opening .tj-cadre, .tj-porte.closing .tj-cadre { border-color: var(--gz-ambre); }
+.tj-porte.opening .tj-cadre i, .tj-porte.closing .tj-cadre i { background: repeating-linear-gradient(0deg, var(--gz-ambre) 0 4px, transparent 4px 7px); }
+.trajet.anomalie .tj-cadre { border-color: var(--gz-rouge); }
+.trajet.anomalie .tj-cadre i { background: repeating-linear-gradient(0deg, var(--gz-rouge) 0 4px, transparent 4px 7px); }
+.trajet.anomalie .tj-porte span { color: var(--gz-rouge); font-weight: 600; }
+.raisons { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 4px; font-size: 14px; color: var(--gz-doux); }
+.raisons b { color: var(--gz-texte); font-weight: 600; }
+.carte-garage .etat-garage { margin: 0 0 4px; }
+.carte-garage .commandes-garage { padding: 0; }
+.gar-reg { list-style: none; margin: 10px 0 12px; padding: 0; display: grid; }
+.gar-reg li { display: grid; gap: 2px; padding: 10px 0; border-top: 1.5px dashed var(--gz-trait-fort); }
+.gar-reg b { font-weight: 600; }
+.gar-reg span { font-size: 14px; color: var(--gz-doux); }
+
 /* Échelle d'ensemble (voir ECHELLE_PANNEAU). La page, la fenêtre de dialogue (hors de la page, dans la
    couche supérieure), la barre « Enregistrer » et la confirmation sont réduites d'un même cran. */
 .page, .dialogue, .barre-enregistrer, .toast { zoom: ${ECHELLE_PANNEAU}; }
+
+/* Téléphone : texte un dixième plus grand, gros titres plafonnés (les plafonds sont en pixels de mise en page :
+   à l'écran, ils valent ECHELLE_TELEPHONE fois plus). */
+:host([narrow]) .page, :host([narrow]) .dialogue, :host([narrow]) .barre-enregistrer, :host([narrow]) .toast { zoom: ${ECHELLE_TELEPHONE}; }
+:host([narrow]) .en-ce-moment h2 { font-size: clamp(30px, 8.5cqi, 36px); }
+:host([narrow]) .tete-onglet .etat-bandeau b { font-size: clamp(28px, 8cqi, 34px); }
+:host([narrow]) .tete-onglet .etat-bandeau p { font-size: 15px; }
+:host([narrow]) .meteo-grande { font-size: clamp(42px, 12cqi, 52px); }
+:host([narrow]) .produit-bandeau h2 { font-size: clamp(26px, 7cqi, 32px); }
+:host([narrow]) .tuile.reserve .tuile-valeur { font-size: 44px; }
+:host([narrow]) .bulletin p { font-size: 15px; }
+:host([narrow]) .commandes-tondeuse > .rangee-boutons { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+:host([narrow]) .commandes-tondeuse > .rangee-boutons > button { width: 100%; justify-content: center; }
 `;
 
 // ─── Le composant ────────────────────────────────────────────────────────────────────────
@@ -3562,6 +3616,17 @@ class GazonIntelligentPanel extends HTMLElement {
 
   // Une confirmation d'ordre PHYSIQUE (volet, départ de la tondeuse) ne survit pas à un changement d'onglet ni de
   // vue : sans cela elle réapparaîtrait plus tard, ailleurs, sans nouveau premier clic (relecture croisée A-017).
+  // Sur téléphone, le grand bandeau « En ce moment » tient tout l'écran : changer d'onglet doit amener sur le
+  // CONTENU de l'onglet (barre d'onglets collée sous l'en-tête), pas ramener sur le bandeau. L'Aperçu, lui,
+  // commence par le bandeau. Ailleurs que sur téléphone, on remonte en haut comme avant.
+  _hauteurAvantLesOnglets() {
+    if (!this.hasAttribute?.("narrow")) return 0;
+    const racine = this.shadowRoot;
+    const barre = racine?.querySelector(".onglets");
+    if (!barre) return 0;
+    return Math.max(0, barre.offsetTop - (racine.querySelector(".barre")?.offsetHeight || 0));
+  }
+
   _oublierLesConfirmations() {
     this._garageConfirmation = undefined;
     this._tondeuseConfirmation = undefined;
@@ -3853,7 +3918,7 @@ class GazonIntelligentPanel extends HTMLElement {
     const mesures = cases.filter((c) => c.isConnected && c.parentElement).map((c) => {
       const grille = c.parentElement;
       if (!ecarts.has(grille)) ecarts.set(grille, Number.parseFloat(getComputedStyle(grille).columnGap) || 16);
-      const hauteur = c.getBoundingClientRect().height / ECHELLE_PANNEAU;
+      const hauteur = c.getBoundingClientRect().height / (this.hasAttribute?.("narrow") ? ECHELLE_TELEPHONE : ECHELLE_PANNEAU);
       return [c, `span ${Math.max(1, Math.ceil((hauteur + ecarts.get(grille)) / RANGEE_MOSAIQUE_PX))}`];
     });
     for (const [c, rangees] of mesures) {
@@ -5417,7 +5482,7 @@ class GazonIntelligentPanel extends HTMLElement {
       ${lignes.includes("tonte") ? rang("Tonte", legendeTonte, tonte.map((s) => bande(s.debut, s.fin, libre ? `b-ouvert${s.fort ? "" : " faible"}` : "b-ferme")).join("")) : ""}
       ${lignes.includes("soleil") ? rang("Soleil", c.soleil ? "" : "inconnu", soleil) : ""}
       <div class="echelle">${echelle.join("")}</div>
-      <div class="maintenant" style="left:${pc(minute).toFixed(2)}%"><span>${heureFr(minute)}</span></div>
+      <div class="maintenant${pc(minute) < 9 ? " bord-g" : pc(minute) > 91 ? " bord-d" : ""}" style="left:${pc(minute).toFixed(2)}%"><span>${heureFr(minute)}</span></div>
     </div>`;
   }
 
@@ -6823,7 +6888,8 @@ class GazonIntelligentPanel extends HTMLElement {
       [this._travailHtml(), "gauche", "large"],
       [this._commandesTondeuseHtml(), "gauche", "large"],
       [this._pousseHtml(), "milieu", "etroit"],
-      [this._coordinationHtml() + this._pilotageTondeuseEtatHtml(), "droite", "etroit"],
+      [this._carteGarageTonteHtml(), "droite", "etroit"],
+      [this._coordinationHtml() + (this._pilotageEnLigne() ? "" : this._pilotageTondeuseEtatHtml()), "droite", "etroit"],
       [this._motifsBlocageTonteHtml(), "droite", "etroit"],
     ]);
   }
@@ -7108,12 +7174,54 @@ class GazonIntelligentPanel extends HTMLElement {
       ? "Le volet s'ouvre tout seul avant un départ ou un retour, et le pilote le referme après la rentrée."
       : "Départ, retour et pause envoyés directement à la tondeuse.";
     const note = admin ? "" : `<p class="note"><ha-icon icon="mdi:lock-outline"></ha-icon><span>Seul un administrateur peut commander la tondeuse.</span></p>`;
-    // Le volet du garage, commandable d'ici aussi (mêmes boutons, mêmes confirmations et mêmes refus que dans
-    // Installation → Tondeuse → Garage) : on le manœuvre depuis l'onglet où l'on commande la tondeuse.
-    const voletHtml = volet && this._hass.states[volet]
-      ? `<div class="volet-tonte">${this._etatGarageTondeuseHtml(volet)}${this._commandesGarageHtml(volet)}</div>` : "";
+    // Pourquoi un bouton est grisé, écrit en clair sous les boutons (et plus seulement en infobulle, que le
+    // toucher ne montre pas). Le volet a sa propre carte, « Le garage ».
+    const nomsBoutons = { demarrer: "Démarrer la tonte", bordure: "Coupe de bordure", retour: "Retour à la base", pause: "Pause", reprendre: "Reprendre" };
+    const visibles = ["demarrer", ...(bordureDispo ? ["bordure"] : []), "retour", reprise ? "reprendre" : "pause"];
+    const raisons = visibles.filter((c) => refus[c]).map((c) => `<li><b>${esc(nomsBoutons[c])}</b> : ${esc(refus[c])}</li>`).join("");
     return `<section class="section"><div class="section-tete"><h3>Commander la tondeuse</h3><p>${esc(aide)}</p></div>
-      <div class="commandes-tondeuse">${bandeau}${suspension}<div class="rangee-boutons">${boutons}</div>${voletHtml}${note}</div></section>`;
+      <div class="commandes-tondeuse">${this._pilotageTondeuseEtatHtml(true)}${this._trajetTondeuseHtml()}${bandeau}${suspension}<div class="rangee-boutons">${boutons}</div>${raisons ? `<ul class="raisons">${raisons}</ul>` : ""}${note}</div></section>`;
+  }
+
+  // Le volet du garage : son état, ses commandes (mêmes boutons, mêmes confirmations et mêmes refus qu'avant),
+  // ce que les automatismes en font, et un lien vers leurs réglages.
+  _carteGarageTonteHtml() {
+    const volet = this._donnees?.garage_tondeuse?.choisie;
+    if (!volet || !this._hass?.states?.[volet]) return "";
+    const r = this._garageResumesSiConnus();
+    const lignes = r ? [["Avant le départ", r.avant], ["Au retour", r.retour], ["Pendant la tonte", r.pendant], ["Si le volet ne répond pas", r.silence]]
+      .map(([titre, resume]) => `<li><b>${esc(titre)}</b><span>${esc(resume)}</span></li>`).join("") : "";
+    return `<section class="section carte-garage"><div class="section-tete"><h3>Le garage</h3></div>
+      <div class="commandes-tondeuse">${this._etatGarageTondeuseHtml(volet)}${this._commandesGarageHtml(volet)}
+        ${lignes ? `<ul class="gar-reg">${lignes}</ul>
+        <div class="rangee-boutons"><button class="bouton-contour" data-action="regler-garage"><ha-icon icon="mdi:tune-variant"></ha-icon>Régler le garage</button></div>` : ""}
+      </div></section>`;
+  }
+
+  // Où est la tondeuse et que fait le volet : trois repères reliés par un trait. Rien n'est supposé :
+  // une position que l'intégration ne publie pas s'affiche « position inconnue ».
+  _trajetTondeuseHtml() {
+    const volet = this._donnees?.garage_tondeuse?.choisie;
+    const etat = volet ? this._hass?.states?.[volet] : null;
+    if (!etat) return "";
+    const brut = String(etat.state || "").toLowerCase();
+    const dehors = this._a("tonte_etat", "mower_is_outside") === true;
+    const aQuai = this._a("tonte_etat", "mower_is_docked") === true;
+    const libelles = { open: "ouvert", opening: "ouverture en cours", closed: "fermé", closing: "fermeture en cours", unavailable: "indisponible", unknown: "état inconnu" };
+    const position = Number(etat.attributes?.current_position);
+    const connue = Number.isFinite(position) ? Math.min(100, Math.max(0, position)) : null;
+    let libelle = libelles[brut] || valeurEtat(etat);
+    if (connue !== null && ["open", "opening", "closing"].includes(brut)) libelle += ` · ${nombreFr(connue, 3)} %`;
+    // Le rideau : plein quand le volet est fermé, presque vide quand il est ouvert.
+    const hauteur = connue !== null ? 100 - connue : { closed: 100, open: 16 }[brut] ?? 58;
+    const anomalie = (brut === "closed" && dehors) || Boolean(this._a("tonte_etat", "mower_garage_alert"));
+    const garage = dehors ? "vide" : aQuai ? "tondeuse à quai" : "position inconnue";
+    const pelouse = dehors ? "tondeuse dehors" : aQuai ? "personne dehors" : "position inconnue";
+    return `<div class="trajet${anomalie ? " anomalie" : ""}" role="img" aria-label="${esc(`La tondeuse est ${dehors ? "sur la pelouse" : aQuai ? "au garage" : "à une position inconnue"}, le volet est ${libelle}`)}">
+      <div class="tj-lieu${aQuai ? " ici" : ""}"><div class="tj-ico"><ha-icon icon="${dehors ? "mdi:garage-variant" : "mdi:robot-mower"}"></ha-icon></div><b>Garage</b><span>${esc(garage)}</span></div>
+      <div class="tj-porte ${esc(brut)}"><div class="tj-cadre"><i style="height:${hauteur}%"></i></div><b>Volet</b><span>${esc(brut === "closed" && dehors ? "fermé alors que la tondeuse est dehors" : libelle)}</span></div>
+      <div class="tj-lieu tj-gazon${dehors ? " ici" : ""}"><div class="tj-ico"><ha-icon icon="${dehors ? "mdi:robot-mower" : "mdi:sprout"}"></ha-icon></div><b>Pelouse</b><span>${esc(pelouse)}</span></div>
+    </div>`;
   }
 
   async _commandeTondeuse(commande) {
@@ -7136,7 +7244,15 @@ class GazonIntelligentPanel extends HTMLElement {
     return false;
   }
 
-  _pilotageTondeuseEtatHtml() {
+  // Le pilote est EN LIGNE dans la carte « Commander la tondeuse » dès qu'elle est affichée normalement ;
+  // sinon (pas de tondeuse reliée, ou confirmation d'un départ en cours) il garde sa carte à part.
+  _pilotageEnLigne() {
+    if (!this._a("tonte_etat", "tondeuse_source_entity")) return false;
+    const demande = this._tondeuseConfirmation;
+    return !(this._estAdmin() && (demande === "demarrer" || demande === "bordure"));
+  }
+
+  _pilotageTondeuseEtatHtml(enLigne = false) {
     const a = (cle) => this._a("tonte_etat", cle);
     const mode = a("mower_control_mode") || this._donnees?.choix?.pilotage_tondeuse || "desactive";
     const etat = a("mower_control_state");
@@ -7160,7 +7276,19 @@ class GazonIntelligentPanel extends HTMLElement {
     const suiviCycle = mode === "actif" && cycles[cycle]
       ? `<p><b>${esc(cycles[cycle])}</b>${cycle === "reprise_attendue" && motifReprise ? ` · ${esc(motifReprise)}` : ""}</p>`
       : "";
-    return `<section class="section"><div class="section-tete"><h3>${esc(titres[mode] || "Pilotage de la tondeuse")}</h3><p>${mode === "observation" ? "Aucune commande n'est envoyée." : mode === "actif" ? "Gazon Intelligent commande la tondeuse selon ses sécurités." : "La tondeuse reste gérée par son système actuel."}</p></div>
+    const phrase = mode === "observation" ? "Aucune commande n'est envoyée." : mode === "actif" ? "Gazon Intelligent commande la tondeuse selon ses sécurités." : "La tondeuse reste gérée par son système actuel.";
+    if (enLigne) {
+      return `<div class="pilote-l"><span class="pilote-point ${esc(mode)}" aria-hidden="true"></span>
+        <div><b>${esc(titres[mode] || "Pilotage de la tondeuse")}</b>
+          <span>${esc(phrase)}</span>
+          ${action ? `<p>Décision : <b>${esc(actions[action] || action)}</b>.</p>` : ""}
+          ${erreur || raison ? `<p>${esc(erreur || raison)}</p>` : ""}
+          ${suiviCycle}
+          ${derniereCommande}
+          ${this._alerteVoletHtml()}
+        </div></div>`;
+    }
+    return `<section class="section"><div class="section-tete"><h3>${esc(titres[mode] || "Pilotage de la tondeuse")}</h3><p>${esc(phrase)}</p></div>
       <div class="lignes"><div class="ligne compacte">
         <div class="ligne-tete"><span class="ligne-icone"><ha-icon icon="${mode === "actif" ? "mdi:robot-mower" : mode === "observation" ? "mdi:eye-outline" : "mdi:power-off"}"></ha-icon></span>
           <div class="ligne-textes"><h4>${action ? `Décision : ${esc(actions[action] || action)}` : esc(etat || "En attente")}</h4><p>${esc(erreur || raison || "Le prochain cycle précisera la décision.")}</p></div>
@@ -8519,6 +8647,37 @@ class GazonIntelligentPanel extends HTMLElement {
     this._brouillonGarageTondeuse = valeur === enregistree ? undefined : valeur;
   }
 
+  // Les quatre phrases qui résument les automatismes du volet, d'après les réglages ENREGISTRÉS ou en cours
+  // de modification : la même source pour la page Réglages et pour la carte « Le garage » de l'onglet Tonte.
+  _garageResumes() {
+    const ouvertureAuto = this._valeur("tondeuse_garage_ouvrir_avant_depart") === true;
+    const retourAuto = this._valeur("tondeuse_garage_ouvrir_pour_retour") === true;
+    const fermetureAuto = this._valeur("tondeuse_garage_fermer_apres_retour") === true;
+    const avance = secondesFr(Number(this._valeur("tondeuse_garage_avance_ouverture_secondes")));
+    const ouvertureMin = nombreFr(this._valeur("tondeuse_garage_ouverture_min"), 3);
+    const fermeture = secondesFr(Number(this._valeur("tondeuse_garage_delai_fermeture_secondes")));
+    const fermetureManuelle = secondesFr(this._valeur("tondeuse_garage_delai_fermeture_manuel_secondes"));
+    const fermePendantTonte = this._valeur("tondeuse_garage_ferme_pendant_tonte") === true;
+    const secondesTonte = Number(this._valeur("tondeuse_garage_delai_fermeture_tonte_secondes"));
+    const delaiTonte = secondesTonte > 0 ? `après ${secondesFr(secondesTonte)}` : "sans attente";
+    const tentatives = nombreFr(this._valeur("tondeuse_garage_tentatives_max"), 0);
+    const delaiMax = secondesFr(this._valeur("tondeuse_garage_delai_max_mouvement_secondes"));
+    return {
+      avant: `${ouvertureAuto ? "Ouverture automatique" : "Ouverture manuelle"} · passage à ${ouvertureMin} % · attente ${avance}`,
+      retour: `${retourAuto ? "Ouverture automatique" : "Ouverture manuelle"} · ${fermetureAuto ? `fermeture après ${fermeture} (${fermetureManuelle} si ouvert à la main)` : "reste ouvert"}`,
+      pendant: fermePendantTonte ? `Volet fermé dès qu'elle tond (${delaiTonte}) · ouvert seulement pour la laisser passer` : "Volet laissé ouvert tant que la tondeuse est dehors",
+      silence: `${tentatives} tentatives au plus · alerte après ${delaiMax}`,
+    };
+  }
+
+  // Pour l'onglet Tonte : un registre qui ne connaît pas ces réglages (page chargée sans eux) donne « pas de
+  // résumé » plutôt qu'un onglet entier qui plante.
+  _garageResumesSiConnus() {
+    if (!this._registre?.reglages) return null;
+    if (!this._reglage("tondeuse_garage_ouvrir_avant_depart") || !this._reglage("tondeuse_garage_delai_max_mouvement_secondes")) return null;
+    return this._garageResumes();
+  }
+
   _garageTondeuseHtml(choixSeulement = false) {
     const c = this._donnees?.garage_tondeuse;
     if (!c) return "";
@@ -8561,18 +8720,7 @@ class GazonIntelligentPanel extends HTMLElement {
         <div class="lignes">${cles.map((cle) => this._ligneHtml(this._reglage(cle))).join("")}</div>
       </details>`;
     };
-    const ouvertureAuto = this._valeur("tondeuse_garage_ouvrir_avant_depart") === true;
-    const retourAuto = this._valeur("tondeuse_garage_ouvrir_pour_retour") === true;
-    const fermetureAuto = this._valeur("tondeuse_garage_fermer_apres_retour") === true;
-    const avance = secondesFr(Number(this._valeur("tondeuse_garage_avance_ouverture_secondes")));
-    const ouvertureMin = nombreFr(this._valeur("tondeuse_garage_ouverture_min"), 3);
-    const fermeture = secondesFr(Number(this._valeur("tondeuse_garage_delai_fermeture_secondes")));
-    const fermetureManuelle = secondesFr(this._valeur("tondeuse_garage_delai_fermeture_manuel_secondes"));
-    const fermePendantTonte = this._valeur("tondeuse_garage_ferme_pendant_tonte") === true;
-    const secondesTonte = Number(this._valeur("tondeuse_garage_delai_fermeture_tonte_secondes"));
-    const delaiTonte = secondesTonte > 0 ? `après ${secondesFr(secondesTonte)}` : "sans attente";
-    const tentatives = nombreFr(this._valeur("tondeuse_garage_tentatives_max"), 0);
-    const delaiMax = secondesFr(this._valeur("tondeuse_garage_delai_max_mouvement_secondes"));
+    const r = this._garageResumes() || { avant: "", retour: "", pendant: "", silence: "" };
     const phrase = choisie
       ? `Le passage est protégé par ${volets.find((v) => v.entity_id === choisie)?.nom || choisie}. Chaque étape reste indépendante.`
       : "Aucun volet n'est branché.";
@@ -8585,22 +8733,22 @@ class GazonIntelligentPanel extends HTMLElement {
         : this._commandesGarageHtml(enregistre);
     const corps = `${choisie ? this._etatGarageTondeuseHtml(choisie) + commandes + this._garagePiloteHtml() : ""}
       ${choisie ? `<div class="garage-reglages">
-        ${scenario("Avant le départ", "mdi:garage-open-variant", `${ouvertureAuto ? "Ouverture automatique" : "Ouverture manuelle"} · passage à ${ouvertureMin} % · attente ${avance}`, [
+        ${scenario("Avant le départ", "mdi:garage-open-variant", r.avant, [
           "tondeuse_garage_ouvrir_avant_depart",
           "tondeuse_garage_ouverture_min",
           "tondeuse_garage_avance_ouverture_secondes",
         ])}
-        ${scenario("Au retour", "mdi:home-import-outline", `${retourAuto ? "Ouverture automatique" : "Ouverture manuelle"} · ${fermetureAuto ? `fermeture après ${fermeture} (${fermetureManuelle} si ouvert à la main)` : "reste ouvert"}`, [
+        ${scenario("Au retour", "mdi:home-import-outline", r.retour, [
           "tondeuse_garage_ouvrir_pour_retour",
           "tondeuse_garage_fermer_apres_retour",
           "tondeuse_garage_delai_fermeture_secondes",
           "tondeuse_garage_delai_fermeture_manuel_secondes",
         ])}
-        ${scenario("Pendant la tonte", "mdi:cat", fermePendantTonte ? `Volet fermé dès qu'elle tond (${delaiTonte}) · ouvert seulement pour la laisser passer` : "Volet laissé ouvert tant que la tondeuse est dehors", [
+        ${scenario("Pendant la tonte", "mdi:cat", r.pendant, [
           "tondeuse_garage_ferme_pendant_tonte",
           "tondeuse_garage_delai_fermeture_tonte_secondes",
         ])}
-        ${scenario("Si le volet ne répond pas", "mdi:garage-alert-variant", `${tentatives} tentatives au plus · alerte après ${delaiMax}`, [
+        ${scenario("Si le volet ne répond pas", "mdi:garage-alert-variant", r.silence, [
           "tondeuse_garage_delai_max_mouvement_secondes",
           "tondeuse_garage_tentatives_max",
           "tondeuse_garage_delai_reprise_secondes",
@@ -9474,7 +9622,7 @@ class GazonIntelligentPanel extends HTMLElement {
       this._ongletAccueil = onglet.dataset.ongletAccueil;
       this._oublierLesConfirmations();
       this._rendre();
-      this._page.scrollTo({ top: 0 });
+      this._page.scrollTo({ top: this._ongletAccueil === "apercu" ? 0 : this._hauteurAvantLesOnglets() });
       if (this._ongletAccueil === "arrosage") this._chargerHistorique();
       return true;
     }
@@ -9577,6 +9725,11 @@ class GazonIntelligentPanel extends HTMLElement {
         return;
       case "aller-reglage":
         this._allerAuReglage(cle, bouton.dataset.cibleOnglet);
+        return;
+      case "regler-garage":
+        // Les automatismes du volet vivent dans Réglages → Installation : on y va et on y surligne le premier.
+        this._choisirVue("reglages");
+        this._allerAuReglage("tondeuse_garage_ouvrir_avant_depart", ONGLET_INSTALLATION.cle);
         return;
       case "moins":
       case "plus":
