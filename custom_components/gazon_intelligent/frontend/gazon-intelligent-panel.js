@@ -7420,7 +7420,7 @@ class GazonIntelligentPanel extends HTMLElement {
     const visibles = ["demarrer", ...(bordureDispo ? ["bordure"] : []), "retour", reprise ? "reprendre" : "pause"];
     const raisons = visibles.filter((c) => refus[c]).map((c) => `<li><b>${esc(nomsBoutons[c])}</b> : ${esc(refus[c])}</li>`).join("");
     return `<section class="section"><div class="section-tete"><h3>Commander la tondeuse</h3><p>${esc(aide)}</p></div>
-      <div class="commandes-tondeuse">${this._pilotageTondeuseEtatHtml(true)}${this._trajetTondeuseHtml()}${bandeau}${suspension}<div class="rangee-boutons">${boutons}</div>${raisons ? `<ul class="raisons">${raisons}</ul>` : ""}${note}</div></section>`;
+      <div class="commandes-tondeuse">${this._pilotageTondeuseEtatHtml(true)}${this._trajetTondeuseHtml()}${this._alerteVoletHtml()}${bandeau}${suspension}<div class="rangee-boutons">${boutons}</div>${raisons ? `<ul class="raisons">${raisons}</ul>` : ""}${note}</div></section>`;
   }
 
   // Le volet du garage : son état, ses commandes (mêmes boutons, mêmes confirmations et mêmes refus qu'avant),
@@ -7521,11 +7521,10 @@ class GazonIntelligentPanel extends HTMLElement {
       return `<div class="pilote-l"><span class="pilote-point ${esc(mode)}" aria-hidden="true"></span>
         <div><b>${esc(titres[mode] || "Pilotage de la tondeuse")}</b>
           <span>${esc(phrase)}</span>
-          ${action ? `<p>Décision : <b>${esc(actions[action] || action)}</b>.</p>` : ""}
+          ${action ? `<p>Prochaine action prévue : <b>${esc(actions[action] || action)}</b>${mode === "observation" ? " (affichée seulement, pilotage en observation)" : ""}.</p>` : ""}
           ${erreur || raison ? `<p>${esc(erreur || raison)}</p>` : ""}
           ${suiviCycle}
           ${derniereCommande}
-          ${this._alerteVoletHtml()}
         </div></div>`;
     }
     return `<section class="section"><div class="section-tete"><h3>${esc(titres[mode] || "Pilotage de la tondeuse")}</h3><p>${esc(phrase)}</p></div>
@@ -9088,12 +9087,15 @@ class GazonIntelligentPanel extends HTMLElement {
     const actif = this._a("tonte_etat", "mower_control_mode") === "actif";
     const note = indisponible
       ? `<p class="note alerte"><ha-icon icon="mdi:alert-outline"></ha-icon><span>Le volet ne répond pas : les commandes sont désactivées.</span></p>`
-      : /tondeuse/.test(refus.fermer)
-        ? `<p class="note alerte"><ha-icon icon="mdi:alert-outline"></ha-icon><span>${esc(refus.fermer)}</span></p>`
-        : actif
+      : actif
         ? `<p class="note"><ha-icon icon="mdi:information-outline"></ha-icon><span>Pilotage actif : le pilote peut reprendre la main, par exemple refermer le volet après une rentrée confirmée.</span></p>`
         : "";
-    return `<div class="commandes-garage"><div class="rangee-boutons">${bouton("ouvrir")}${bouton("fermer")}${arret}</div>${note}</div>`;
+    // Pourquoi un bouton est grisé, écrit sous les boutons (l'infobulle seule ne se voit pas au toucher). Le volet
+    // qui ne répond pas a déjà sa note : pas de doublon de la même raison pour chaque bouton.
+    const nomsVerbes = { ouvrir: "Ouvrir", fermer: "Fermer" };
+    const raisons = indisponible ? "" : ["ouvrir", "fermer"].filter((verbe) => refus[verbe])
+      .map((verbe) => `<li><b>${nomsVerbes[verbe]}</b> : ${esc(refus[verbe])}</li>`).join("");
+    return `<div class="commandes-garage"><div class="rangee-boutons">${bouton("ouvrir")}${bouton("fermer")}${arret}</div>${raisons ? `<ul class="raisons">${raisons}</ul>` : ""}${note}</div>`;
   }
 
   // Une anomalie du volet publiée par l'intégration (bloqué, injoignable tondeuse dehors).
