@@ -44,12 +44,13 @@ const sorties = cas.map((c) => {
   p._a = (cle, nom) => (c.attrs?.[cle] || {})[nom];
   p._arrosageEnCours = () => Boolean(c.enCours);
   p._fuseau = () => "Europe/Paris";
+  p._previsions = c.previsions;
   const contexte = {
-    maintenant: c.sansHeure ? {} : { minute: c.minute ?? 12 * 60 },
+    maintenant: c.sansHeure ? {} : { annee: 2026, mois: 9, jour: 17, minute: c.minute ?? 12 * 60 },
     soleil: { lever: 450, coucher: 1200 },
     semis: c.mode ? { mode: c.mode, age: 3, coupes: 0 } : null,
   };
-  return p._rubanJourHtml(contexte);
+  return p._rubanJourHtml(contexte, c.lignes ? { lignes: c.lignes } : undefined);
 });
 process.stdout.write(JSON.stringify(sorties));
 """
@@ -158,6 +159,59 @@ class RubanJourTests(unittest.TestCase):
             with self.subTest(minute=minute):
                 (html,) = _rendre([{"minute": minute}])
                 self.assertIn(f'<div class="{classe}" style="left:', html)
+
+    # ── La courbe de température (prévisions horaires d'aujourd'hui) ──
+
+    @staticmethod
+    def _heures(*temperatures, jour: int = 17, premiere: int = 8) -> dict:
+        return {"heures": [
+            {"datetime": f"2026-09-{jour:02d}T{premiere + i:02d}:00:00+02:00", "temperature": t}
+            for i, t in enumerate(temperatures)
+        ]}
+
+    def test_une_courbe_apparait_avec_trois_temperatures_du_jour_et_ses_extremes(self) -> None:
+        (html,) = _rendre([{"previsions": self._heures(11, 16, 22, 18)}])
+        self.assertIn('<svg class="courbe-t"', html)
+        self.assertIn("Soleil et température", html)
+        self.assertIn('class="rang avec-courbe"', html)
+        self.assertIn(">11°</span>", html)
+        self.assertIn(">22°</span>", html)
+        self.assertIn("Température de 11 à 22 degrés.", html)
+
+    def test_la_courbe_place_le_plus_chaud_en_haut_et_chaque_heure_a_sa_place(self) -> None:
+        (html,) = _rendre([{"previsions": self._heures(10, 20, 15)}])
+        # 8 h = 480 min -> 480 / 14,4 = 33,33 % -> x = 333,3 ; une heure de plus = 41,7. 10 °C = bas (y 32), 20 °C = haut (y 2), 15 °C = milieu (y 17).
+        self.assertIn('points="333.3,32.0 375.0,2.0 416.7,17.0"', html)
+
+    def test_moins_de_trois_temperatures_pas_de_courbe(self) -> None:
+        for previsions in (None, {}, {"heures": []}, self._heures(10, 12), self._heures(10, None, "abc", 14)):
+            with self.subTest(previsions=previsions):
+                (html,) = _rendre([{"previsions": previsions}])
+                self.assertNotIn("courbe-t", html)
+                self.assertIn(">Soleil</span>", html)
+
+    def test_seules_les_heures_d_aujourd_hui_comptent(self) -> None:
+        (html,) = _rendre([{"previsions": self._heures(11, 16, 22, 18, jour=18)}])
+        self.assertNotIn("courbe-t", html)
+        melange = {"heures": self._heures(5, 6, jour=16)["heures"] + self._heures(11, 16, 22)["heures"]}
+        (html,) = _rendre([{"previsions": melange}])
+        self.assertIn("Température de 11 à 22 degrés.", html)
+
+    def test_une_temperature_absente_ou_illisible_n_est_pas_comptee_comme_zero(self) -> None:
+        (html,) = _rendre([{"previsions": self._heures(11, None, 16, "abc", 22)}])
+        self.assertIn("Température de 11 à 22 degrés.", html)
+        self.assertNotIn("NaN", html)
+
+    def test_une_temperature_constante_donne_une_ligne_et_une_seule_etiquette(self) -> None:
+        (html,) = _rendre([{"previsions": self._heures(15, 15, 15)}])
+        self.assertIn('class="courbe-t"', html)
+        self.assertEqual(html.count('class="t-etiquette'), 1)
+        self.assertNotIn("NaN", html)
+        self.assertIn(",17.0", html)
+
+    def test_sans_la_ligne_du_soleil_il_n_y_a_pas_de_courbe(self) -> None:
+        (html,) = _rendre([{"previsions": self._heures(11, 16, 22), "lignes": ["tonte"]}])
+        self.assertNotIn("courbe-t", html)
 
     def test_la_frise_est_lisible_sans_la_voir(self) -> None:
         (html,) = _rendre([{}])
