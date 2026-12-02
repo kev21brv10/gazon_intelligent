@@ -1,5 +1,24 @@
 # Changelog
 
+## 1.0.0-rc.28
+
+- **La page Réglages est refaite d'après la maquette** : elle s'ouvre sur un grand titre (avec le nom de
+  la pelouse) et la recherche à droite. Sur page large, la liste des familles (Tonte, Arrosage,
+  Sursemis, Semis, Modes, Installation, Entités) passe à gauche, en colonne, avec le nombre de réglages
+  de chacune ; la famille ouverte est à droite avec son titre. Sur page étroite, la liste reste la barre
+  défilante d'avant, avec les nombres. Le compteur des modifications en attente est conservé.
+- **Sections et réglages** : les sections sont à plat (titre condensé, réglages séparés par un trait
+  pointillé, pliage conservé). Sur page très large, chaque réglage à curseur ou à bascule passe en deux
+  colonnes : la question à gauche, la valeur en grand, le curseur et la valeur conseillée à droite. Les
+  réglages d'une autre forme (tableaux par mois, choix, entités) gardent leur présentation.
+- **Introduction et profil du gazon** : la carte d'introduction à icône disparaît (son titre est dans
+  l'en-tête, ses repères restent). Le « profil du gazon », qui n'ajuste que la hauteur, le rythme et la
+  confiance dans la pluie, ne s'affiche plus que dans Tonte et Arrosage.
+- **Vérifié** : suite complète avec 3 355 tests sous pytest ; les nouvelles règles ont été éprouvées en
+  altérant le code pour constater que les tests échouent. Le rendu a été contrôlé dans Chrome, sur
+  ordinateur (clair et sombre) et en format téléphone ; le rendu dans l'application Home Assistant sur
+  iPhone (WebKit : sélecteur `:has()`, unités de conteneur) reste à confirmer.
+
 ## 1.0.0-rc.27
 
 - **Le panneau est adapté au téléphone** : sur téléphone, le texte courant s'affichait à 10-12 px
