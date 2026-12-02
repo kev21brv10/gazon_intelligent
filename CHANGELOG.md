@@ -4,10 +4,14 @@
 
 - **Le panneau est adapté au téléphone** : sur téléphone, le texte courant s'affichait à 10-12 px
   alors que les gros titres montaient à 47-58 px. Le texte est grossi d'un dixième et les gros titres
-  (bandeau, titres d'onglet, météo, produits, réserve du sol) sont plafonnés. Changer d'onglet amène
-  sur le contenu de l'onglet, barre d'onglets sous l'en-tête, au lieu de ramener sur le grand bandeau
-  (l'Aperçu commence toujours par le bandeau). L'étiquette de l'heure du ruban reste dans la frise
-  près de minuit et de midi, et les boutons de commande de la tondeuse passent sur deux colonnes.
+  (bandeau, titres d'onglet, météo, produits, réserve du sol) sont plafonnés. L'étiquette de l'heure
+  du ruban reste dans la frise près de minuit et de midi, et les boutons de commande de la tondeuse
+  passent sur deux colonnes.
+- **Le bandeau « En ce moment » n'ouvre plus que l'Aperçu** : la barre d'onglets est en haut de la
+  page et chaque autre onglet commence par son propre titre (arrosage, machine, mode, température,
+  produit). Avant, le grand bandeau était posé au-dessus des onglets, donc sur tous : sur téléphone il
+  tenait tout l'écran à chaque changement d'onglet. L'arrêt d'un arrosage en cours reste sur l'Aperçu
+  et sur l'onglet Arrosage ; les pastilles de l'onglet Arrosage et de l'onglet Produits restent visibles.
 - **Taille d'ensemble sur grand écran** : tout le panneau (textes, cartes, espaces, fenêtres de
   dialogue, barre « Enregistrer », confirmation) est ramené à 90 % de la maquette, par un réglage
   unique ; le calcul des rangées de la mosaïque en tient compte pour que les cadres ne se chevauchent pas.
@@ -36,7 +40,7 @@
   (fichiers WOFF2 en base64, empreintes vérifiées par un test, licence SIL OFL 1.1 dans
   `frontend/OFL-barlow.txt`, aucun chargement depuis un site tiers). Le fichier du panneau passe de 640 Ko
   à 730 Ko.
-- **Vérifié** : suite complète avec 3 319 tests sous pytest ; les nouvelles règles ont été éprouvées en
+- **Vérifié** : suite complète avec 3 318 tests sous pytest ; les nouvelles règles ont été éprouvées en
   altérant le code pour constater que les tests échouent. Le rendu a été contrôlé sur ordinateur et en
   format téléphone (402 × 874 px) dans Chrome ; le rendu dans l'application Home Assistant sur iPhone
   (WebKit : zoom CSS, unités de conteneur, police embarquée) reste à confirmer.

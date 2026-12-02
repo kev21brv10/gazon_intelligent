@@ -3686,17 +3686,6 @@ class GazonIntelligentPanel extends HTMLElement {
 
   // Une confirmation d'ordre PHYSIQUE (volet, départ de la tondeuse) ne survit pas à un changement d'onglet ni de
   // vue : sans cela elle réapparaîtrait plus tard, ailleurs, sans nouveau premier clic (relecture croisée A-017).
-  // Sur téléphone, le grand bandeau « En ce moment » tient tout l'écran : changer d'onglet doit amener sur le
-  // CONTENU de l'onglet (barre d'onglets collée sous l'en-tête), pas ramener sur le bandeau. L'Aperçu, lui,
-  // commence par le bandeau. Ailleurs que sur téléphone, on remonte en haut comme avant.
-  _hauteurAvantLesOnglets() {
-    if (!this.hasAttribute?.("narrow")) return 0;
-    const racine = this.shadowRoot;
-    const barre = racine?.querySelector(".onglets");
-    if (!barre) return 0;
-    return Math.max(0, barre.offsetTop - (racine.querySelector(".barre")?.offsetHeight || 0));
-  }
-
   _oublierLesConfirmations() {
     this._garageConfirmation = undefined;
     this._tondeuseConfirmation = undefined;
@@ -5396,13 +5385,15 @@ class GazonIntelligentPanel extends HTMLElement {
       produits: ["recommande", "recommended"].includes(String(this._s("prochaine_intervention") || ""))
         ? `<span class="signal violet" aria-label="produit conseillé"></span>` : "",
     };
+    // Les onglets sont EN HAUT ; le bandeau « En ce moment » n'ouvre que l'Aperçu. Chaque autre onglet commence
+    // par son propre titre (arrosage, machine, mode, température, produit) : plus de grand bandeau à franchir
+    // à chaque changement d'onglet, surtout sur téléphone.
     return `
-      ${this._maintenantHtml(c)}
       <nav class="onglets" role="tablist" aria-label="Tableau de bord">
         ${ONGLETS_ACCUEIL.map((o) => `<button class="onglet" role="tab" data-onglet-accueil="${o.cle}" aria-selected="${o.cle === courant.cle}">
           <ha-icon icon="${o.icone}"></ha-icon>${esc(o.titre)}${signaux[o.cle] || ""}</button>`).join("")}
       </nav>
-      <div class="panneau" role="tabpanel" aria-label="${esc(courant.titre)}">${contenu}</div>`;
+      <div class="panneau" role="tabpanel" aria-label="${esc(courant.titre)}">${courant.cle === "apercu" ? this._maintenantHtml(c) : ""}${contenu}</div>`;
   }
 
   // ── Le bandeau « En ce moment » ──
@@ -9871,7 +9862,7 @@ class GazonIntelligentPanel extends HTMLElement {
       this._ongletAccueil = onglet.dataset.ongletAccueil;
       this._oublierLesConfirmations();
       this._rendre();
-      this._page.scrollTo({ top: this._ongletAccueil === "apercu" ? 0 : this._hauteurAvantLesOnglets() });
+      this._page.scrollTo({ top: 0 });
       if (this._ongletAccueil === "arrosage") this._chargerHistorique();
       return true;
     }
