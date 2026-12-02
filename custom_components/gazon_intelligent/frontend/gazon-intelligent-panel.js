@@ -4345,6 +4345,17 @@ class GazonIntelligentPanel extends HTMLElement {
       </button>`).join("")}`;
   }
 
+  // Toute navigation qui change ou vise une famille (clic sur la liste des familles, « Voir » d'une erreur) sort
+  // d'abord de la recherche : sinon la famille visée resterait masquée derrière les résultats. Comme la maquette,
+  // où choisir une famille vide la recherche. Sans effet quand aucune recherche n'est en cours.
+  _viderRecherche() {
+    if (!this._rechercheReglages) return;
+    this._rechercheReglages = "";
+    const champ = this.shadowRoot?.querySelector("#recherche-reglages");
+    if (champ) champ.value = "";
+    this._majRecherche();
+  }
+
   // La saisie ne redessine pas la page (le champ garde le curseur) : elle bascule seulement entre la famille ouverte
   // (qui reste dans la page, brouillon compris) et la liste des résultats.
   _majRecherche() {
@@ -10191,6 +10202,7 @@ class GazonIntelligentPanel extends HTMLElement {
     }
     const onglet = e.target.closest?.("[data-onglet]");
     if (onglet) {
+      this._viderRecherche();
       this._onglet = onglet.dataset.onglet;
       this._moisChoisi = {};
       this._rendre();
@@ -10395,6 +10407,8 @@ class GazonIntelligentPanel extends HTMLElement {
   }
 
   _allerALErreur() {
+    // Une recherche en cours masque la famille : le réglage en erreur doit redevenir visible.
+    this._viderRecherche();
     const { erreurs } = valider(this._registre, this._toutesLesValeurs());
     const cle = Object.keys(erreurs)[0];
     if (cle) {
