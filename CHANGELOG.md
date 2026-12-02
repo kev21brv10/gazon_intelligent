@@ -20,6 +20,10 @@
   raison écrite de chaque bouton grisé. Les commandes du volet ont leur propre carte « Le garage », avec
   le résumé de ses quatre automatismes et un lien vers leurs réglages. Une position que l'intégration ne
   publie pas s'affiche « position inconnue », jamais devinée.
+  Sous les boutons du volet, la raison de chaque bouton grisé est écrite (« Fermer : le volet est déjà
+  fermé. »), comme pour ceux de la tondeuse : l'infobulle seule ne se voit pas au toucher. Le pilote dit
+  « Prochaine action prévue » (avec « affichée seulement, pilotage en observation » en observation), et
+  l'alerte du volet est un bandeau au-dessus des boutons plutôt qu'une ligne du bloc du pilote.
 - **Bandeau « En ce moment »** : quatre repères (mode du gazon, cycle des graines ou réserve du sol,
   fenêtre d'arrosage, arrosage automatique). L'interrupteur ouvre la fenêtre de confirmation existante ;
   un repère sans valeur publiée n'est pas dessiné.
@@ -40,7 +44,7 @@
   (fichiers WOFF2 en base64, empreintes vérifiées par un test, licence SIL OFL 1.1 dans
   `frontend/OFL-barlow.txt`, aucun chargement depuis un site tiers). Le fichier du panneau passe de 640 Ko
   à 730 Ko.
-- **Vérifié** : suite complète avec 3 318 tests sous pytest ; les nouvelles règles ont été éprouvées en
+- **Vérifié** : suite complète avec 3 335 tests sous pytest ; les nouvelles règles ont été éprouvées en
   altérant le code pour constater que les tests échouent. Le rendu a été contrôlé sur ordinateur et en
   format téléphone (402 × 874 px) dans Chrome ; le rendu dans l'application Home Assistant sur iPhone
   (WebKit : zoom CSS, unités de conteneur, police embarquée) reste à confirmer.

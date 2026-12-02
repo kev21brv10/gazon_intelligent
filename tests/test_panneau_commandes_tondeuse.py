@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import html as html_module
 import json
+import re
 import shutil
 import subprocess
 import unittest
@@ -97,6 +98,8 @@ const sorties = cas.map(() => null);
       const bouton = { dataset: { action: "regler-garage" }, disabled: false, closest: () => null };
       p._surClic({ target: { closest: (sel) => (sel === "[data-action]" ? bouton : null) } });
       sorties[i] = { trace };
+    } else if (c.type === "pilote_seul") {
+      sorties[i] = { html: p._pilotageTondeuseEtatHtml() };
     } else if (c.type === "pilote_en_ligne") {
       sorties[i] = { enLigne: p._pilotageEnLigne() };
     } else if (c.type === "garage") {
@@ -821,6 +824,103 @@ class CarteLeGarageTests(unittest.TestCase):
         html = _carte(A_QUAI, volet="open")
         self.assertNotIn("data-garage-demander", html)
         self.assertNotIn("volet-tonte", html)
+
+
+@unittest.skipUnless(NODE, "Node n'est pas installé")
+class RaisonsDesBoutonsDuVoletTests(unittest.TestCase):
+    """Sous les boutons du volet, la raison de chaque bouton grisé est ÉCRITE (l'infobulle ne se voit pas au toucher)."""
+
+    @staticmethod
+    def _raisons(html: str) -> list[tuple[str, str]]:
+        return re.findall(r"<li><b>(Ouvrir|Fermer)</b> : ([^<]+)</li>", html)
+
+    def test_un_volet_ferme_explique_pourquoi_fermer_est_grise(self) -> None:
+        self.assertEqual(self._raisons(_garage(A_QUAI, volet="closed")), [("Fermer", "Le volet est déjà fermé.")])
+
+    def test_un_volet_ouvert_explique_pourquoi_ouvrir_est_grise(self) -> None:
+        self.assertEqual(self._raisons(_garage(A_QUAI, volet="open")), [("Ouvrir", "Le volet est déjà ouvert.")])
+
+    def test_tondeuse_dehors_fermer_est_explique_une_seule_fois(self) -> None:
+        html = _garage(DEHORS, volet="open")
+        self.assertEqual(self._raisons(html), [("Ouvrir", "Le volet est déjà ouvert."),
+                                               ("Fermer", "La tondeuse est dehors : le volet reste ouvert pour son retour.")])
+        self.assertEqual(html.count("le volet reste ouvert pour son retour"), 2, "la liste et l'infobulle du bouton, pas un 3e doublon")
+
+    def test_position_inconnue_la_fermeture_dit_qu_elle_n_est_pas_confirmee(self) -> None:
+        html = _garage({**A_QUAI, "mower_is_docked": False, "mower_is_outside": False}, volet="open")
+        self.assertIn(("Fermer", "La position de la tondeuse n'est pas confirmée à sa base : le volet reste ouvert."), self._raisons(html))
+
+    def test_un_volet_en_mouvement_explique_les_deux_boutons(self) -> None:
+        for etat in ("opening", "closing"):
+            with self.subTest(etat=etat):
+                self.assertEqual([v for v, _ in self._raisons(_garage(A_QUAI, volet=etat))], ["Ouvrir", "Fermer"])
+
+    def test_un_volet_qui_ne_repond_pas_a_sa_note_et_pas_de_liste_en_double(self) -> None:
+        for etat in ("unavailable", "unknown"):
+            with self.subTest(etat=etat):
+                html = _garage(A_QUAI, volet=etat)
+                self.assertEqual(self._raisons(html), [])
+                self.assertIn("Le volet ne répond pas : les commandes sont désactivées.", html)
+
+    def test_aucun_bouton_grise_pas_de_liste(self) -> None:
+        # À quai, volet ouvert : « Fermer » est possible, « Ouvrir » ne l'est pas : une raison. Volet fermé tondeuse dehors :
+        # « Ouvrir » est possible, « Fermer » ne l'est pas. Jamais de liste vide.
+        self.assertNotIn("<ul class=\"raisons\"></ul>", _garage(A_QUAI, volet="open"))
+        self.assertNotIn("<ul class=\"raisons\"></ul>", _garage(A_QUAI, volet="closed"))
+
+    def test_une_confirmation_ouverte_ne_montre_pas_la_liste(self) -> None:
+        html = _garage(A_QUAI, volet="closed", confirmation_volet="ouvrir")
+        self.assertNotIn('<ul class="raisons">', html)
+
+    def test_la_raison_est_echappee(self) -> None:
+        # Les raisons viennent de la page, jamais d'un texte libre : on s'assure tout de même qu'aucune balise n'y passe.
+        html = _garage(A_QUAI, volet="open")
+        self.assertNotRegex(html, r"<li><b>(Ouvrir|Fermer)</b> : [^<]*<[^/]")
+
+
+@unittest.skipUnless(NODE, "Node n'est pas installé")
+class PiloteEnLigneLibellesEtAlerteTests(unittest.TestCase):
+    PENDANTE = {"mower_control_mode": "actif", "mower_control_pending_action": "close_cover"}
+
+    def test_l_action_en_attente_est_la_prochaine_action_prevue(self) -> None:
+        html = _carte({**A_QUAI, **self.PENDANTE})
+        self.assertIn("Prochaine action prévue : <b>fermeture du garage</b>.", html)
+        self.assertNotIn("Décision :", html)
+
+    def test_en_observation_on_dit_qu_elle_n_est_pas_envoyee(self) -> None:
+        html = _carte({**A_QUAI, **self.PENDANTE, "mower_control_mode": "observation"})
+        self.assertIn("Prochaine action prévue : <b>fermeture du garage</b> (affichée seulement, pilotage en observation).", html)
+
+    def test_en_mode_actif_pas_de_precision_d_observation(self) -> None:
+        self.assertNotIn("affichée seulement", _carte({**A_QUAI, **self.PENDANTE}))
+
+    def test_sans_action_en_attente_pas_de_ligne(self) -> None:
+        self.assertNotIn("Prochaine action prévue", _carte({**A_QUAI, "mower_control_mode": "actif"}))
+
+    def test_le_depart_et_le_retour_aussi_sont_des_actions_prevues(self) -> None:
+        for brut, libelle in (("start_mowing", "départ"), ("dock", "retour à la base"), ("open_cover", "ouverture du garage")):
+            with self.subTest(action=brut):
+                html = _carte({**A_QUAI, "mower_control_mode": "actif", "mower_control_pending_action": brut})
+                self.assertIn(f"Prochaine action prévue : <b>{libelle}</b>.", html)
+
+    ALERTE = {"mower_garage_alert": "volet_ferme_dehors", "mower_garage_alert_reason": "La tondeuse est dehors et le volet est fermé : elle ne pourra pas rentrer."}
+
+    def test_l_alerte_du_volet_est_un_bandeau_au_dessus_des_boutons_pas_dans_le_pilote(self) -> None:
+        html = _carte({**DEHORS, "mower_control_mode": "actif", **self.ALERTE}, volet="closed")
+        self.assertEqual(html.count("alerte-volet"), 1)
+        pilote = html[html.index('class="pilote-l"'):html.index('class="trajet')]
+        self.assertNotIn("alerte-volet", pilote)
+        self.assertLess(html.index('class="trajet'), html.index("alerte-volet"))
+        self.assertLess(html.index("alerte-volet"), html.index('class="rangee-boutons"'))
+        self.assertIn("Volet fermé, tondeuse dehors", html)
+
+    def test_sans_alerte_pas_de_bandeau(self) -> None:
+        self.assertNotIn("alerte-volet", _carte({**DEHORS, "mower_control_mode": "actif"}, volet="open"))
+
+    def test_la_carte_a_part_du_pilote_garde_son_alerte(self) -> None:
+        # Sans tondeuse reliée (carte de commande absente), le pilote garde sa carte et son alerte : on ne la perd pas.
+        (sortie,) = _rendre([{"type": "pilote_seul", "attributs": {"mower_control_mode": "actif", **self.ALERTE}}])
+        self.assertIn("alerte-volet", sortie["html"])
 
 
 @unittest.skipUnless(NODE, "Node n'est pas installé")
